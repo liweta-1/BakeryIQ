@@ -1,0 +1,2340 @@
+!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Crust Issues Bakery — ИАС</title>
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.min.js"></script>
+<style>
+*{margin:0;padding:0;box-sizing:border-box;font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Arial,sans-serif}
+:root{
+  --caramel:#D4A574;--caramel-light:#E8C89A;--caramel-dark:#B8895A;
+  --terra:#C97B5A;--terra-light:#D99A7F;
+  --choc:#8B5A3C;--choc-light:#A67553;
+  --dark:#3E2723;--dark-soft:#5D4037;
+  --cream:#FFF8F0;--cream-dark:#F5E6D3;
+  --linen:#FAF0E6;--wheat:#E8C89A;
+  --sage:#8A9A7B;--sage-light:#A8B89A;
+  --text:#3E2723;--text-muted:#8B6F5C;--text-light:#A68B73;
+  --border:#E8D4B8;--border-dark:#D4A574;
+  --row-alt:#FDF6ED;--hover:#F5E6D3;
+  --primary:#8B5A3C;--primary-dark:#6B4226;--primary-light:#D4A574;
+  --success:#6B8E5A;--success-bg:#E8F0E3;
+  --warn:#D4A574;--warn-bg:#FDF6ED;
+  --err:#C0392B;--err-bg:#FDECEA;
+  --info:#5B8FA8;--info-bg:#E3F2F7;
+  --gold:#C9A961;
+  --shadow-sm:0 1px 3px rgba(62,39,35,.08);
+  --shadow:0 4px 12px rgba(62,39,35,.1);
+  --shadow-lg:0 10px 30px rgba(62,39,35,.15);
+}
+body{background:var(--cream);color:var(--text);font-size:13px;line-height:1.5}
+button{cursor:pointer;border:none;font-family:inherit;font-size:13px;background:none;color:inherit}
+input,select,textarea{font-family:inherit;font-size:13px}
+
+.header{height:56px;background:linear-gradient(135deg,#3E2723 0%,#5D4037 100%);color:#fff;display:flex;align-items:center;padding:0 20px;position:fixed;top:0;left:0;right:0;z-index:50;gap:20px;box-shadow:0 2px 8px rgba(62,39,35,.2)}
+.logo-block{display:flex;align-items:center;gap:10px;min-width:240px}
+.logo-text{font-size:18px;font-weight:800;letter-spacing:1px;color:#fff}
+.logo-text small{display:block;font-size:10px;color:var(--caramel-light);font-weight:400;letter-spacing:.5px;margin-top:2px}
+.global-search{flex:1;max-width:520px;position:relative}
+.global-search input{width:100%;padding:8px 14px;border:1px solid rgba(255,255,255,.15);border-radius:6px;background:rgba(255,255,255,.08);color:#fff;font-size:13px}
+.global-search input::placeholder{color:rgba(255,255,255,.5)}
+.global-search input:focus{outline:none;border-color:var(--caramel);background:rgba(255,255,255,.12)}
+.search-results{position:absolute;top:100%;left:0;right:0;background:#fff;border:1px solid var(--border);border-radius:6px;margin-top:4px;max-height:320px;overflow-y:auto;display:none;z-index:100;box-shadow:var(--shadow-lg)}
+.search-results.on{display:block}
+.search-item{padding:10px 14px;border-bottom:1px solid var(--border);cursor:pointer;font-size:12px;color:var(--text)}
+.search-item:hover{background:var(--hover)}
+.search-item b{color:var(--primary)}
+.search-item small{color:var(--text-muted);display:block;margin-top:2px}
+
+.header-right{display:flex;align-items:center;gap:14px;margin-left:auto}
+.notif-bell{position:relative;padding:8px;border-radius:6px;cursor:pointer;transition:background .2s;font-size:14px}
+.notif-bell:hover{background:rgba(255,255,255,.1)}
+.notif-count{position:absolute;top:2px;right:2px;background:var(--err);color:#fff;font-size:9px;font-weight:700;padding:1px 5px;border-radius:10px;min-width:16px;text-align:center;box-shadow:0 1px 3px rgba(192,57,43,.4)}
+.notif-dropdown{position:absolute;top:100%;right:0;width:340px;background:#fff;border:1px solid var(--border);border-radius:8px;margin-top:6px;display:none;z-index:100;box-shadow:var(--shadow-lg);color:var(--text)}
+.notif-dropdown.on{display:block}
+.notif-dropdown-head{padding:12px 14px;border-bottom:1px solid var(--border);font-weight:600;font-size:13px;display:flex;justify-content:space-between;align-items:center}
+.notif-item{padding:12px 14px;border-bottom:1px solid var(--border);font-size:12px;cursor:pointer;transition:background .15s}
+.notif-item:hover{background:var(--hover)}
+.notif-item:last-child{border-bottom:none}
+.notif-item.unread{background:var(--warn-bg);border-left:3px solid var(--caramel)}
+.notif-item b{display:block;margin-bottom:3px;color:var(--text)}
+.notif-item small{color:var(--text-muted);font-size:11px}
+
+.user-block{display:flex;align-items:center;gap:10px;padding:6px 10px;border-radius:6px;cursor:pointer;transition:background .2s}
+.user-block:hover{background:rgba(255,255,255,.1)}
+.user-av{width:32px;height:32px;border-radius:50%;background:linear-gradient(135deg,var(--caramel),var(--terra));color:var(--dark);display:flex;align-items:center;justify-content:center;font-size:12px;font-weight:700;box-shadow:0 2px 4px rgba(0,0,0,.15)}
+.user-name{font-size:12px;font-weight:600}
+.user-role{font-size:10px;color:var(--caramel-light)}
+
+.app{display:none;padding-top:56px;min-height:100vh}
+.app.on{display:flex}
+.sidebar{width:240px;background:#fff;border-right:1px solid var(--border);position:fixed;top:56px;bottom:0;left:0;overflow-y:auto;z-index:40;box-shadow:2px 0 8px rgba(62,39,35,.04)}
+.side-user{padding:16px;background:linear-gradient(135deg,var(--cream) 0%,var(--cream-dark) 100%);border-bottom:1px solid var(--border)}
+.side-user-row{display:flex;align-items:center;gap:10px}
+.side-av{width:40px;height:40px;border-radius:50%;background:linear-gradient(135deg,var(--caramel),var(--terra));color:var(--dark);display:flex;align-items:center;justify-content:center;font-size:14px;font-weight:700;flex-shrink:0;box-shadow:var(--shadow-sm)}
+.side-info{flex:1;min-width:0}
+.side-name{font-size:13px;font-weight:600;color:var(--dark);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.side-role{font-size:11px;color:var(--text-muted)}
+.side-level{display:inline-block;background:var(--dark);color:var(--caramel-light);font-size:10px;font-weight:600;padding:2px 8px;border-radius:10px;margin-top:4px}
+
+.nav{padding:12px 0}
+.nav-section{padding:10px 18px 4px;font-size:10px;text-transform:uppercase;letter-spacing:1px;color:var(--text-light);font-weight:700}
+.nav-item{display:flex;align-items:center;gap:10px;padding:9px 18px;color:var(--text);font-size:13px;cursor:pointer;border-left:3px solid transparent;transition:all .15s;font-weight:500}
+.nav-item:hover{background:var(--hover);color:var(--primary)}
+.nav-item.on{background:linear-gradient(90deg,var(--caramel-light) 0%,var(--cream) 100%);color:var(--dark);border-left-color:var(--terra);font-weight:600}
+
+.sidebar-foot{padding:14px 18px;border-top:1px solid var(--border);margin-top:auto}
+.logout-btn{display:flex;align-items:center;gap:8px;color:var(--err);font-size:12px;padding:8px 0;width:100%;font-weight:500;transition:color .15s}
+.logout-btn:hover{color:#8B1A1A}
+
+.main{flex:1;margin-left:240px;padding:20px;min-height:calc(100vh - 56px)}
+
+.breadcrumb{font-size:11px;color:var(--text-muted);margin-bottom:8px}
+.breadcrumb a{color:var(--primary);text-decoration:none}
+.breadcrumb a:hover{text-decoration:underline}
+.page-title{font-size:22px;font-weight:700;margin-bottom:4px;color:var(--dark)}
+.page-sub{font-size:12px;color:var(--text-muted);margin-bottom:18px}
+
+.card{background:#fff;border:1px solid var(--border);border-radius:10px;margin-bottom:14px;box-shadow:var(--shadow-sm);transition:box-shadow .2s}
+.card:hover{box-shadow:var(--shadow)}
+.card-head{padding:12px 16px;border-bottom:1px solid var(--border);display:flex;align-items:center;justify-content:space-between;gap:10px;background:linear-gradient(180deg,#fff 0%,var(--cream) 100%)}
+.card-title{font-size:14px;font-weight:700;color:var(--dark)}
+.card-sub{font-size:11px;color:var(--text-muted)}
+.card-body{padding:16px}
+
+.kpi-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:10px;margin-bottom:18px}
+.kpi{background:linear-gradient(135deg,#fff 0%,var(--cream) 100%);border:1px solid var(--border);border-radius:10px;padding:14px;position:relative;overflow:hidden;transition:transform .2s,box-shadow .2s}
+.kpi:hover{transform:translateY(-2px);box-shadow:var(--shadow)}
+.kpi::before{content:'';position:absolute;top:0;left:0;width:3px;height:100%;background:linear-gradient(180deg,var(--caramel),var(--terra))}
+.kpi-label{font-size:10px;text-transform:uppercase;letter-spacing:.8px;color:var(--text-muted);font-weight:700;margin-bottom:6px}
+.kpi-val{font-family:"Consolas","Monaco",monospace;font-size:22px;font-weight:700;color:var(--dark)}
+.kpi-val.pos{color:var(--success)}
+.kpi-val.neg{color:var(--err)}
+.kpi-val.warn{color:#B8860B}
+.kpi-sub{font-size:11px;color:var(--text-muted);margin-top:3px}
+.kpi-sub.pos{color:var(--success);font-weight:600}
+.kpi-sub.neg{color:var(--err);font-weight:600}
+
+.tbl-wrap{overflow-x:auto;border:1px solid var(--border);border-radius:8px;background:#fff}
+table{width:100%;border-collapse:collapse;font-size:12px}
+th{background:linear-gradient(180deg,var(--cream-dark) 0%,var(--cream) 100%);padding:10px 12px;text-align:left;font-weight:700;color:var(--dark);border-bottom:2px solid var(--caramel);border-right:1px solid var(--border);cursor:pointer;user-select:none;white-space:nowrap;font-size:11px;text-transform:uppercase;letter-spacing:.4px}
+th:last-child{border-right:none}
+th:hover{background:var(--wheat)}
+td{padding:9px 12px;border-bottom:1px solid var(--border);border-right:1px solid var(--border)}
+td:last-child{border-right:none}
+tbody tr:nth-child(even){background:var(--row-alt)}
+tbody tr:hover{background:var(--hover)}
+.sort-arrow{font-size:9px;margin-left:3px;opacity:.5}
+
+.tag{display:inline-block;padding:3px 9px;border-radius:12px;font-size:10px;font-weight:700;letter-spacing:.3px}
+.tag.pending{background:var(--warn-bg);color:#8B6914;border:1px solid var(--caramel)}
+.tag.progress{background:var(--info-bg);color:#1565C0;border:1px solid #90CAF9}
+.tag.done{background:var(--success-bg);color:#2E7D32;border:1px solid #A5D6A7}
+.tag.problem{background:var(--err-bg);color:var(--err);border:1px solid #EF9A9A}
+.tag.draft{background:#F3F3F3;color:#555;border:1px solid #CCC}
+.tag.sent{background:var(--info-bg);color:#1565C0;border:1px solid #90CAF9}
+.tag.accepted{background:var(--success-bg);color:#2E7D32;border:1px solid #A5D6A7}
+.tag.rejected{background:var(--err-bg);color:var(--err);border:1px solid #EF9A9A}
+.tag.low{background:var(--info-bg);color:#1565C0;border:1px solid #90CAF9}
+.tag.normal{background:var(--warn-bg);color:#8B6914;border:1px solid var(--caramel)}
+.tag.high{background:#FBE9E7;color:#BF360C;border:1px solid #FFAB91}
+.tag.critical{background:var(--err);color:#fff;border:1px solid var(--err)}
+.tag.A{background:var(--success-bg);color:#2E7D32;border:1px solid #A5D6A7}
+.tag.B{background:var(--warn-bg);color:#8B6914;border:1px solid var(--caramel)}
+.tag.C{background:#F3F3F3;color:#555;border:1px solid #CCC}
+
+.btn{padding:7px 14px;border:1px solid var(--border);border-radius:6px;font-size:12px;font-weight:600;background:#fff;color:var(--text);display:inline-flex;align-items:center;gap:6px;transition:all .15s}
+.btn:hover{background:var(--hover);border-color:var(--caramel)}
+.btn-primary{background:linear-gradient(135deg,var(--choc) 0%,var(--primary-dark) 100%);color:#fff;border-color:var(--choc);box-shadow:0 2px 6px rgba(139,90,60,.3)}
+.btn-primary:hover{background:linear-gradient(135deg,var(--primary-dark) 0%,#4A2C17 100%);color:#fff}
+.btn-danger{background:var(--err);color:#fff;border-color:var(--err)}
+.btn-danger:hover{background:#8B1A1A}
+.btn-success{background:var(--success);color:#fff;border-color:var(--success)}
+.btn-caramel{background:linear-gradient(135deg,var(--caramel) 0%,var(--terra) 100%);color:#fff;border-color:var(--caramel);box-shadow:0 2px 6px rgba(212,165,116,.4)}
+.btn-caramel:hover{background:linear-gradient(135deg,var(--caramel-dark) 0%,#A66347 100%);color:#fff}
+.btn-sm{padding:4px 10px;font-size:11px}
+
+.toolbar{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:12px;align-items:center;padding:10px 14px;background:#fff;border:1px solid var(--border);border-radius:8px;box-shadow:var(--shadow-sm)}
+.toolbar input,.toolbar select{padding:6px 10px;border:1px solid var(--border);border-radius:6px;font-size:12px;background:#fff}
+.toolbar input:focus,.toolbar select:focus{outline:none;border-color:var(--caramel);box-shadow:0 0 0 3px rgba(212,165,116,.15)}
+.chip{padding:5px 12px;border:1px solid var(--border);border-radius:16px;font-size:11px;font-weight:600;background:#fff;color:var(--text);cursor:pointer;transition:all .15s}
+.chip:hover{border-color:var(--caramel);background:var(--cream)}
+.chip.on{background:linear-gradient(135deg,var(--caramel),var(--terra));color:#fff;border-color:var(--terra);box-shadow:0 2px 4px rgba(212,165,116,.3)}
+
+.task{background:#fff;border:1px solid var(--border);border-radius:8px;padding:12px 14px;margin-bottom:8px;display:flex;gap:12px;align-items:flex-start;transition:all .15s}
+.task:hover{border-color:var(--caramel);box-shadow:var(--shadow-sm)}
+.task.overdue{border-left:4px solid var(--err);background:linear-gradient(90deg,var(--err-bg) 0%,#fff 30%)}
+.task-dot{width:10px;height:10px;border-radius:50%;margin-top:5px;flex-shrink:0;box-shadow:0 0 0 3px rgba(0,0,0,.05)}
+.task-dot.pending{background:var(--warn)}
+.task-dot.progress{background:var(--info)}
+.task-dot.done{background:var(--success)}
+.task-dot.problem{background:var(--err)}
+.task-body{flex:1;min-width:0}
+.task-title{font-size:13px;font-weight:600;margin-bottom:4px;color:var(--dark)}
+.task-meta{font-size:11px;color:var(--text-muted)}
+.task-actions{display:flex;gap:5px;flex-wrap:wrap;align-items:center}
+
+.form-grp{margin-bottom:12px}
+.form-grp label{display:block;font-size:11px;font-weight:700;color:var(--dark);margin-bottom:4px;text-transform:uppercase;letter-spacing:.5px}
+.form-grp input,.form-grp select,.form-grp textarea{width:100%;padding:8px 10px;border:1px solid var(--border);border-radius:6px;font-size:13px;background:#fff;transition:border-color .15s}
+.form-grp input:focus,.form-grp select:focus,.form-grp textarea:focus{outline:none;border-color:var(--caramel);box-shadow:0 0 0 3px rgba(212,165,116,.15)}
+.form-row{display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:12px}
+
+.modal-overlay{display:none;position:fixed;inset:0;background:rgba(62,39,35,.5);z-index:1000;align-items:center;justify-content:center;padding:20px;backdrop-filter:blur(2px)}
+.modal-overlay.on{display:flex}
+.modal{background:#fff;border:1px solid var(--border);border-radius:12px;max-width:700px;width:100%;max-height:90vh;overflow-y:auto;box-shadow:var(--shadow-lg)}
+.modal-head{padding:14px 20px;border-bottom:1px solid var(--border);display:flex;justify-content:space-between;align-items:center;background:linear-gradient(135deg,var(--cream) 0%,var(--cream-dark) 100%)}
+.modal-title{font-size:16px;font-weight:700;color:var(--dark)}
+.modal-body{padding:20px}
+.modal-foot{padding:14px 20px;border-top:1px solid var(--border);display:flex;justify-content:flex-end;gap:8px;background:var(--cream)}
+.modal-close{font-size:22px;color:var(--text-muted);padding:0 6px;line-height:1}
+.modal-close:hover{color:var(--err)}
+
+.alert{padding:10px 14px;border-radius:8px;margin-bottom:8px;font-size:12px;border-left:4px solid;font-weight:500}
+.alert.err{background:var(--err-bg);border-color:var(--err);color:#8B1A1A}
+.alert.warn{background:var(--warn-bg);border-color:var(--caramel);color:#8B6914}
+.alert.info{background:var(--info-bg);border-color:var(--info);color:#0D47A1}
+.alert.success{background:var(--success-bg);border-color:var(--success);color:#1B5E20}
+
+.toast{position:fixed;bottom:20px;right:20px;background:linear-gradient(135deg,var(--dark) 0%,var(--choc) 100%);color:#fff;padding:12px 20px;border-radius:8px;font-size:13px;font-weight:500;z-index:2000;box-shadow:var(--shadow-lg);border-left:4px solid var(--caramel)}
+
+.chart-box{position:relative;height:260px;width:100%}
+
+.grid2{display:grid;grid-template-columns:repeat(auto-fit,minmax(380px,1fr));gap:14px}
+.grid3{display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:10px}
+
+.cal-grid{display:grid;grid-template-columns:repeat(7,1fr);gap:1px;background:var(--border);border:1px solid var(--border);border-radius:8px;overflow:hidden}
+.cal-head{background:linear-gradient(180deg,var(--cream-dark) 0%,var(--cream) 100%);padding:8px;text-align:center;font-size:11px;font-weight:700;text-transform:uppercase;color:var(--dark);letter-spacing:.5px}
+.cal-cell{background:#fff;min-height:85px;padding:5px;font-size:11px;cursor:pointer;position:relative;transition:background .15s}
+.cal-cell:hover{background:var(--hover)}
+.cal-cell.other{background:var(--row-alt);color:var(--text-light)}
+.cal-cell.today{background:linear-gradient(135deg,var(--caramel-light) 0%,var(--cream) 100%)}
+.cal-day-num{font-weight:700;margin-bottom:3px;color:var(--dark)}
+.cal-shift{background:linear-gradient(135deg,var(--choc),var(--terra));color:#fff;padding:2px 5px;border-radius:3px;font-size:9px;margin-bottom:2px;cursor:move;font-weight:600}
+
+.file-item{display:flex;align-items:center;gap:8px;padding:5px 10px;background:var(--cream);border:1px solid var(--border);border-radius:5px;margin-bottom:4px;font-size:11px}
+
+.pagination{display:flex;align-items:center;gap:4px;margin-top:12px;justify-content:center}
+.pagination button{padding:5px 11px;border:1px solid var(--border);border-radius:5px;background:#fff;font-size:12px;cursor:pointer;font-weight:500;transition:all .15s}
+.pagination button:hover:not(:disabled){background:var(--hover);border-color:var(--caramel)}
+.pagination button.on{background:linear-gradient(135deg,var(--caramel),var(--terra));color:#fff;border-color:var(--terra)}
+.pagination button:disabled{opacity:.4;cursor:not-allowed}
+.pagination-info{font-size:11px;color:var(--text-muted);margin:0 10px}
+
+.cb{width:15px;height:15px;cursor:pointer;accent-color:var(--terra)}
+
+.profile-hero{border-radius:12px;padding:24px;margin-bottom:18px;display:flex;gap:20px;align-items:center;color:#fff;position:relative;overflow:hidden;box-shadow:var(--shadow-lg)}
+.profile-hero::before{content:'';position:absolute;top:-50%;right:-20%;width:400px;height:400px;background:radial-gradient(circle,rgba(255,255,255,.1) 0%,transparent 70%);border-radius:50%}
+.profile-hero.director{background:linear-gradient(135deg,#3E2723 0%,#5D4037 50%,#8B5A3C 100%)}
+.profile-hero.director::after{content:'';position:absolute;inset:0;background:linear-gradient(135deg,transparent 0%,rgba(201,169,97,.15) 100%);pointer-events:none}
+.profile-hero.regional{background:linear-gradient(135deg,#8B5A3C 0%,#C97B5A 100%)}
+.profile-hero.tech{background:linear-gradient(135deg,#6B4226 0%,#D4A574 100%)}
+.profile-hero.accountant{background:linear-gradient(135deg,#4A5568 0%,#2D3748 100%)}
+.profile-hero.supplier{background:linear-gradient(135deg,#556B2F 0%,#8A9A7B 100%)}
+.profile-hero.hr{background:linear-gradient(135deg,#A67553 0%,#D4A574 100%)}
+.profile-hero.manager{background:linear-gradient(135deg,#8B5A3C 0%,#D4A574 100%)}
+.profile-hero.production{background:linear-gradient(135deg,#A66347 0%,#E8C89A 100%)}
+.profile-hero.warehouse{background:linear-gradient(135deg,#5D6D4F 0%,#8A9A7B 100%)}
+.profile-hero.baker{background:linear-gradient(135deg,#B8895A 0%,#E8C89A 100%)}
+.profile-hero.pastry{background:linear-gradient(135deg,#C97B5A 0%,#E8C89A 100%)}
+.profile-hero.cashier{background:linear-gradient(135deg,#D4A574 0%,#F5E6D3 100%);color:var(--dark)}
+.profile-hero.kitchen{background:linear-gradient(135deg,#6B4226 0%,#A67553 100%)}
+.profile-hero.cleaner{background:linear-gradient(135deg,#4A7C59 0%,#8A9A7B 100%)}
+
+.profile-av{width:72px;height:72px;border-radius:50%;background:rgba(255,255,255,.2);backdrop-filter:blur(10px);display:flex;align-items:center;justify-content:center;font-size:24px;font-weight:700;flex-shrink:0;border:3px solid rgba(255,255,255,.3);position:relative;z-index:1}
+.profile-info{flex:1;position:relative;z-index:1}
+.profile-name{font-size:22px;font-weight:700;margin-bottom:4px}
+.profile-role{font-size:14px;opacity:.9;margin-bottom:8px}
+.profile-meta{display:flex;gap:14px;flex-wrap:wrap;font-size:12px;opacity:.95}
+.profile-meta span{display:inline-flex;align-items:center;gap:4px;background:rgba(255,255,255,.15);padding:4px 10px;border-radius:14px;backdrop-filter:blur(5px)}
+
+.duty-list{list-style:none}
+.duty-item{display:flex;gap:10px;padding:8px 0;border-bottom:1px solid var(--border);font-size:12px;align-items:flex-start}
+.duty-item:last-child{border-bottom:none}
+.duty-num{width:22px;height:22px;border-radius:50%;background:linear-gradient(135deg,var(--caramel),var(--terra));color:#fff;display:flex;align-items:center;justify-content:center;font-size:10px;font-weight:700;flex-shrink:0}
+
+.goal{padding:10px 14px;border-left:4px solid var(--caramel);background:linear-gradient(90deg,var(--cream) 0%,var(--cream-dark) 100%);margin-bottom:8px;font-size:12px;border-radius:0 8px 8px 0}
+.goal b{display:block;color:var(--primary);font-size:10px;text-transform:uppercase;letter-spacing:.5px;margin-bottom:3px;font-weight:700}
+
+.right-item{display:flex;gap:10px;padding:8px 0;border-bottom:1px dashed var(--border);font-size:12px;align-items:center}
+.right-item:last-child{border-bottom:none}
+.right-check{width:18px;height:18px;border-radius:50%;background:linear-gradient(135deg,var(--success),#4A7C59);color:#fff;display:flex;align-items:center;justify-content:center;font-size:10px;flex-shrink:0;font-weight:700}
+
+.progress-bar{height:8px;background:var(--cream-dark);border-radius:4px;overflow:hidden;margin-top:4px}
+.progress-fill{height:100%;background:linear-gradient(90deg,var(--caramel),var(--terra));border-radius:4px;transition:width .5s}
+.progress-fill.ok{background:linear-gradient(90deg,var(--success),#4A7C59)}
+.progress-fill.warn{background:linear-gradient(90deg,var(--warn),#B8860B)}
+.progress-fill.err{background:linear-gradient(90deg,var(--err),#8B1A1A)}
+
+.login{min-height:100vh;background:linear-gradient(135deg,#FFF8F0 0%,#F5E6D3 50%,#E8D4B8 100%);display:flex;align-items:center;justify-content:center;padding:20px;position:relative;overflow:hidden}
+.login::before{content:'';position:absolute;top:-200px;right:-100px;width:600px;height:600px;background:radial-gradient(circle,rgba(212,165,116,.3) 0%,transparent 70%);border-radius:50%}
+.login::after{content:'';position:absolute;bottom:-200px;left:-100px;width:500px;height:500px;background:radial-gradient(circle,rgba(139,90,60,.2) 0%,transparent 70%);border-radius:50%}
+.login-box{background:#fff;border-radius:16px;max-width:1100px;width:100%;padding:28px;box-shadow:var(--shadow-lg);position:relative;z-index:1;border:1px solid var(--border)}
+.login-head{text-align:center;margin-bottom:24px;padding-bottom:20px;border-bottom:2px solid var(--border)}
+.login-title{font-size:32px;font-weight:900;color:var(--dark);letter-spacing:2px;margin-bottom:4px}
+.login-title span{color:var(--terra)}
+.login-sub{font-size:12px;color:var(--text-muted);letter-spacing:.5px}
+.login-group{margin-bottom:16px;border:1px solid var(--border);border-radius:10px;overflow:hidden;box-shadow:var(--shadow-sm)}
+.login-group-head{padding:10px 14px;background:linear-gradient(135deg,var(--cream) 0%,var(--cream-dark) 100%);border-bottom:1px solid var(--border);font-size:13px;font-weight:700;display:flex;align-items:center;gap:10px;color:var(--dark)}
+.login-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(260px,1fr));gap:10px;padding:12px}
+.emp-card{border:1px solid var(--border);border-radius:8px;padding:10px;display:flex;gap:10px;align-items:center;cursor:pointer;background:#fff;transition:all .2s}
+.emp-card:hover{background:linear-gradient(135deg,var(--cream) 0%,var(--cream-dark) 100%);border-color:var(--caramel);transform:translateY(-2px);box-shadow:var(--shadow)}
+.emp-av{width:36px;height:36px;border-radius:50%;background:linear-gradient(135deg,var(--caramel),var(--terra));color:var(--dark);display:flex;align-items:center;justify-content:center;font-size:12px;font-weight:700;flex-shrink:0}
+.emp-info{flex:1;min-width:0}
+.emp-name{font-size:12px;font-weight:700;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;color:var(--dark)}
+.emp-role{font-size:10px;color:var(--text-muted)}
+.emp-pass{font-size:10px;font-family:monospace;background:var(--cream);padding:2px 6px;border-radius:3px;color:var(--text-muted);margin-top:3px;display:inline-block;border:1px solid var(--border)}
+.emp-go{padding:5px 12px;background:linear-gradient(135deg,var(--choc),var(--primary-dark));color:#fff;border-radius:6px;font-size:11px;font-weight:600;box-shadow:0 2px 4px rgba(139,90,60,.3);transition:all .15s}
+.emp-card:hover .emp-go{background:linear-gradient(135deg,var(--primary-dark),#4A2C17)}
+
+.empty{text-align:center;padding:30px;color:var(--text-muted);font-size:12px}
+
+.instr-content{font-size:13px;line-height:1.7;color:var(--text)}
+.instr-content h3{color:var(--primary);margin:14px 0 8px;font-size:14px;border-bottom:2px solid var(--caramel);padding-bottom:4px}
+.instr-content h4{color:var(--dark);margin:10px 0 6px;font-size:13px}
+.instr-content p{margin-bottom:8px}
+.instr-content ul,.instr-content ol{margin:6px 0 10px 20px}
+.instr-content li{margin-bottom:4px}
+.instr-content .warn-box{background:var(--warn-bg);border-left:4px solid var(--caramel);padding:10px 14px;border-radius:0 6px 6px 0;margin:10px 0;font-size:12px}
+.instr-content .err-box{background:var(--err-bg);border-left:4px solid var(--err);padding:10px 14px;border-radius:0 6px 6px 0;margin:10px 0;font-size:12px}
+.instr-content table{width:100%;border-collapse:collapse;margin:10px 0;font-size:12px}
+.instr-content table th{background:var(--cream-dark);padding:6px 10px;text-align:left;border:1px solid var(--border)}
+.instr-content table td{padding:6px 10px;border:1px solid var(--border)}
+
+@media(max-width:900px){
+  .sidebar{transform:translateX(-100%)}
+  .sidebar.on{transform:translateX(0)}
+  .main{margin-left:0}
+  .logo-block{min-width:auto}
+  .logo-text small{display:none}
+  .global-search{max-width:200px}
+}
+</style>
+</head>
+<body>
+
+<div class="login" id="loginPage">
+  <div class="login-box">
+    <div class="login-head">
+      <div class="login-title">Crust <span>Issues</span></div>
+      <div class="login-sub">Bakery IAS — Информационно-аналитическая система управления сетью пекарен</div>
+    </div>
+    <div id="empList"></div>
+  </div>
+</div>
+
+<div class="app" id="app">
+  <header class="header">
+    <div class="logo-block">
+      <div class="logo-text">Crust Issues<small>Bakery IAS v2.0</small></div>
+    </div>
+    <div class="global-search">
+      <input type="text" id="globalSearch" placeholder="Поиск: задачи, сотрудники, отчёты..." oninput="doGlobalSearch(this.value)" onfocus="doGlobalSearch(this.value)" onblur="setTimeout(()=>document.getElementById('searchResults').classList.remove('on'),200)">
+      <div class="search-results" id="searchResults"></div>
+    </div>
+    <div class="header-right">
+      <div class="notif-bell" onclick="toggleNotif(event)">
+        <span class="notif-bell-text">Уведомления</span>
+        <span class="notif-count" id="notifCount">3</span>
+        <div class="notif-dropdown" id="notifDrop">
+          <div class="notif-dropdown-head">
+            <span>Уведомления</span>
+            <button class="btn btn-sm" onclick="markAllRead(event)">Прочитать все</button>
+          </div>
+          <div id="notifList"></div>
+        </div>
+      </div>
+      <div class="user-block" onclick="go('profile')">
+        <div class="user-av" id="hAv">--</div>
+        <div>
+          <div class="user-name" id="hName">--</div>
+          <div class="user-role" id="hRole">--</div>
+        </div>
+      </div>
+    </div>
+  </header>
+
+  <aside class="sidebar" id="sidebar">
+    <div class="side-user">
+      <div class="side-user-row">
+        <div class="side-av" id="sAv">--</div>
+        <div class="side-info">
+          <div class="side-name" id="sName">--</div>
+          <div class="side-role" id="sRole">--</div>
+          <span class="side-level" id="sLevel">Level --</span>
+        </div>
+      </div>
+    </div>
+    <nav class="nav" id="navMenu"></nav>
+    <div class="sidebar-foot">
+      <button class="logout-btn" onclick="logout()">Выйти из системы</button>
+    </div>
+  </aside>
+
+  <main class="main">
+    <div id="pageContent"></div>
+  </main>
+</div>
+
+<div class="modal-overlay" id="modalOverlay" onclick="if(event.target.id==='modalOverlay')closeModal()">
+  <div class="modal" id="modalContent"></div>
+</div>
+
+<script>
+const EMP = [
+  {id:1, name:'Соколов Александр Викторович', pass:'director2026', level:13, role:'Директор сети'},
+  {id:2, name:'Морозова Елена Сергеевна', pass:'regional2026', level:12, role:'Территориальный управляющий'},
+  {id:3, name:'Волков Дмитрий Андреевич', pass:'technolog2026', level:11, role:'Главный технолог'},
+  {id:4, name:'Белова Ольга Николаевна', pass:'buh2026', level:10, role:'Главный бухгалтер'},
+  {id:5, name:'Кузнецов Игорь Павлович', pass:'supplier2026', level:9, role:'Менеджер по поставщикам'},
+  {id:6, name:'Новикова Анна Михайловна', pass:'hr2026', level:8, role:'Администратор персонала'},
+  {id:7, name:'Петров Пётр Сергеевич', pass:'manager2026', level:7, role:'Управляющий пекарней'},
+  {id:8, name:'Фёдорова Мария Ивановна', pass:'prod2026', level:6, role:'Заведующий производством'},
+  {id:9, name:'Смирнов Николай Олегович', pass:'warehouse2026', level:5, role:'Кладовщик'},
+  {id:10, name:'Орлов Сергей Дмитриевич', pass:'baker2026', level:4, role:'Пекарь'},
+  {id:11, name:'Лебедева Светлана Юрьевна', pass:'pastry2026', level:'4k', role:'Кондитер'},
+  {id:12, name:'Козлова Дарья Алексеевна', pass:'cashier2026', level:3, role:'Продавец-кассир'},
+  {id:13, name:'Макаров Артём Владимирович', pass:'kitchen2026', level:2, role:'Кухонный работник'},
+  {id:14, name:'Павлова Татьяна Игоревна', pass:'cleaner2026', level:1, role:'Уборщик'},
+  {id:15, name:'Жуков Виктор Романович', pass:'baker2026', level:4, role:'Пекарь'},
+  {id:16, name:'Григорьева Екатерина Олеговна', pass:'cashier2026', level:3, role:'Продавец-кассир'},
+  {id:17, name:'Тихонов Андрей Михайлович', pass:'kitchen2026', level:2, role:'Кухонный работник'}
+];
+
+const INSTRUCTIONS = {
+  13:[
+    {title:'Стратегия развития сети на 2026-2027 годы',content:`<h3>Стратегические приоритеты</h3><p>Сеть пекарен «Crust Issues Bakery» определяет следующие стратегические приоритеты на ближайший период:</p><h4>1. Рост сети</h4><p>Открытие 3-4 новых точек в течение года. Приоритетные локации: спальные районы с высокой плотностью населения, транспортно-пересадочные узлы, крупные торговые центры. Каждая новая точка должна выйти на плановые показатели в течение 4-6 месяцев после открытия.</p><h4>2. Финансовые показатели</h4><ul><li>Рост годовой выручки сети на 15% (цель — 17 млн руб./мес)</li><li>Поддержание рентабельности на уровне 15-20%</li><li>Снижение операционных расходов на 5% за счёт оптимизации закупок</li><li>MAPE прогноза спроса не более 15%</li></ul><h4>3. Качество продукции</h4><p>Единые стандарты качества во всех точках сети. Брак не должен превышать 2% по каждой точке. Регулярные проверки качества главным технологом не реже 2 раз в месяц по каждой точке.</p><h4>4. Развитие персонала</h4><p>Текучесть кадров не более 5% в месяц. Система обучения и повышения квалификации. Премии за выполнение KPI для управляющих и ключевых сотрудников.</p><div class="warn-box"><b>Важно:</b> все стратегические решения должны быть согласованы с финансовым директором и подтверждены расчётами окупаемости.</div>`},
+    {title:'Порядок утверждения бюджетов',content:`<h3>Бюджетный процесс</h3><p>Бюджетирование в сети «Crust Issues Bakery» осуществляется по следующему регламенту:</p><h4>Ежемесячный бюджет</h4><ol><li>До 25 числа текущего месяца управляющие точек подают заявки на следующий месяц</li><li>До 28 числа главный бухгалтер сводит все заявки в единый бюджет</li><li>До 30 числа директор утверждает бюджет или возвращает на доработку</li><li>С 1 числа следующего месяца бюджет вступает в силу</li></ol><h4>Структура бюджета</h4><table><tr><th>Статья</th><th>Доля</th><th>Контроль</th></tr><tr><td>Сырьё и ингредиенты</td><td>35%</td><td>Supplier + бухгалтер</td></tr><tr><td>ФОТ</td><td>25%</td><td>HR + бухгалтер</td></tr><tr><td>Аренда</td><td>15%</td><td>Директор</td></tr><tr><td>Логистика</td><td>8%</td><td>Supplier</td></tr><tr><td>Коммунальные</td><td>5%</td><td>Управляющие</td></tr><tr><td>Маркетинг</td><td>4%</td><td>Директор</td></tr><tr><td>Прочее</td><td>8%</td><td>Директор</td></tr></table><h4>Сверхбюджетные расходы</h4><p>Любые расходы сверх утверждённого бюджета требуют письменного обоснования и утверждения директором. Лимит единоличного решения управляющего — 10 000 руб.</p><div class="err-box"><b>Запрещено:</b> осуществление платежей без соответствующей статьи бюджета.</div>`},
+    {title:'Регламент проведения совещаний',content:`<h3>Виды совещаний</h3><h4>1. Еженедельное оперативное совещание</h4><p><b>Когда:</b> каждый понедельник, 10:00-11:30</p><p><b>Участники:</b> директор, территориальные управляющие, главный технолог, главный бухгалтер</p><p><b>Повестка:</b></p><ul><li>Итоги прошлой недели по каждой точке (выручка, брак, жалобы)</li><li>План на текущую неделю</li><li>Проблемные вопросы и пути решения</li><li>Постановка задач с указанием сроков и ответственных</li></ul><h4>2. Ежемесячное стратегическое совещание</h4><p><b>Когда:</b> первая среда месяца, 14:00-16:00</p><p><b>Участники:</b> все руководители уровней 8-13</p><p><b>Повестка:</b> финансовые итоги, выполнение KPI, стратегические вопросы.</p><h4>3. Летучки с управляющими точек</h4><p><b>Когда:</b> ежедневно, 09:00 (15 минут)</p><p>Краткий обзор ситуации, критические вопросы.</p><div class="warn-box"><b>Требование:</b> по итогам каждого совещания составляется протокол с задачами, сроками и ответственными. Протокол размещается в системе в течение 2 часов после совещания.</div>`}
+  ],
+  12:[
+    {title:'Регламент проверки закреплённых точек',content:`<h3>Плановые проверки</h3><p>Территориальный управляющий обязан проводить проверки закреплённых точек по следующему графику:</p><h4>Ежедневный мониторинг (удалённо)</h4><ul><li>09:00 — проверка открытия точек, наличия персонала</li><li>12:00 — промежуточные показатели продаж</li><li>18:00 — итоги дня, выполнение плана</li></ul><h4>Еженедельные выездные проверки</h4><p>Минимум 2 выезда в неделю в разные точки. Чек-лист проверки:</p><ol><li>Состояние торгового зала и витрины</li><li>Качество продукции (визуальный осмотр, проба)</li><li>Соблюдение стандартов обслуживания</li><li>Наличие и актуальность ценников</li><li>Соблюдение санитарных норм</li><li>Состояние производственного цеха</li><li>Остатки на складе, сроки годности</li><li>Документация точки (кассовые отчёты, журналы)</li></ol><h4>Оценка точки</h4><p>По итогам проверки выставляется балл от 1 до 10. Точки с баллом ниже 7 требуют плана корректирующих мероприятий.</p><div class="warn-box"><b>Важно:</b> результаты проверок заносятся в систему в течение 24 часов и доступны директору.</div>`},
+    {title:'Порядок эскалации проблем директору',content:`<h3>Критерии эскалации</h3><p>Территориальный управляющий обязан немедленно информировать директора о следующих ситуациях:</p><ul><li>Падение выручки точки более чем на 20% к плану в течение 3 дней</li><li>Брак продукции более 3% за смену</li><li>Жалобы клиентов на качество продукции (более 2 за день)</li><li>Поломка оборудования, требующая остановки производства</li><li>Конфликтные ситуации с участием сотрудников или клиентов</li><li>Нарушения санитарных норм, угрожающие закрытием точки</li><li>Нехватка критичных ингредиентов более чем на 1 день</li></ul><h4>Формат эскалации</h4><ol><li>Немедленное уведомление через систему (категория «Критическое»)</li><li>Телефонный звонок директору в течение 15 минут</li><li>Письменный отчёт с описанием проблемы, принятых мер и предлагаемых решений — в течение 4 часов</li></ol><div class="err-box"><b>Запрещено:</b> скрывать критические проблемы от директора. Это является основанием для дисциплинарного взыскания.</div>`},
+    {title:'KPI управляющих точками',content:`<h3>Система KPI</h3><p>Работа управляющих точками оценивается по следующим показателям:</p><table><tr><th>Показатель</th><th>Вес</th><th>Целевое значение</th></tr><tr><td>Выполнение плана продаж</td><td>30%</td><td>= 95%</td></tr><tr><td>Уровень брака</td><td>20%</td><td>= 2%</td></tr><tr><td>Удовлетворённость клиентов</td><td>15%</td><td>= 4.5 из 5</td></tr><tr><td>Выполнение задач персоналом</td><td>15%</td><td>= 90%</td></tr><tr><td>Соблюдение стандартов (по проверкам)</td><td>10%</td><td>= 8 баллов</td></tr><tr><td>Текучесть персонала</td><td>10%</td><td>= 5%/мес</td></tr></table><h4>Премиальная система</h4><p>При выполнении всех KPI на целевом уровне — премия 15% от оклада. Превышение плана продаж более чем на 10% — дополнительная премия 5%.</p>`}
+  ],
+  11:[
+    {title:'Технологические стандарты производства',content:`<h3>Общие требования</h3><p>Все технологические процессы в сети «Crust Issues Bakery» должны соответствовать следующим стандартам:</p><h4>Температурные режимы</h4><table><tr><th>Процесс</th><th>Температура</th><th>Время</th></tr><tr><td>Расстойка дрожжевого теста</td><td>28-32 C</td><td>40-60 мин</td></tr><tr><td>Расстойка слоёного теста</td><td>24-26 C</td><td>20-30 мин</td></tr><tr><td>Выпечка хлеба</td><td>220-240 C</td><td>20-35 мин</td></tr><tr><td>Выпечка круассанов</td><td>190-200 C</td><td>14-18 мин</td></tr><tr><td>Выпечка бисквитов</td><td>170-180 C</td><td>25-35 мин</td></tr></table><h4>Контроль качества сырья</h4><p>Каждая партия сырья должна сопровождаться документами качества. При приёмке проверяются:</p><ul><li>Целостность упаковки</li><li>Соответствие маркировки</li><li>Срок годности (не менее 2/3 от общего срока)</li><li>Органолептические показатели (цвет, запах, консистенция)</li><li>Температура доставки (для охлаждённых продуктов — не выше +6 C)</li></ul><div class="warn-box"><b>Важно:</b> отклонение от технологических карт более чем на 5% является основанием для списания партии.</div>`},
+    {title:'Порядок разработки новых рецептур',content:`<h3>Этапы разработки</h3><ol><li><b>Идея и обоснование.</b> Маркетинговый анализ, расчёт себестоимости, прогноз спроса.</li><li><b>Лабораторные пробы.</b> От 3 до 10 пробных партий с корректировкой рецептуры.</li><li><b>Дегустация.</b> Внутренняя дегустация с участием 10-15 человек, анкетирование.</li><li><b>Технологическая карта.</b> Составление полной ТТК с указанием всех параметров.</li><li><b>Пилотный запуск.</b> Производство в 1-2 точках в течение 2 недель.</li><li><b>Анализ результатов.</b> Оценка продаж, отзывов, брака.</li><li><b>Масштабирование.</b> Внедрение во все точки сети с обучением персонала.</li></ol><h4>Требования к документации</h4><p>Каждая новая рецептура должна иметь:</p><ul><li>Уникальный код (формат СТП-XXX)</li><li>Полный список ингредиентов с точной массой</li><li>Пошаговую технологию приготовления</li><li>Параметры выпечки/охлаждения/хранения</li><li>Срок годности и условия хранения</li><li>Расчёт себестоимости и рекомендованную розничную цену</li><li>Фото готового изделия (эталон)</li></ul><div class="warn-box"><b>Срок:</b> от идеи до внедрения — не более 3 месяцев.</div>`},
+    {title:'Контроль качества продукции',content:`<h3>Виды контроля</h3><h4>1. Операционный контроль (ежесменный)</h4><p>Заведующий производством проверяет каждую партию готовой продукции перед выдачей в торговый зал:</p><ul><li>Внешний вид (соответствие эталону)</li><li>Вес (отклонение не более +-5%)</li><li>Проба на вкус и консистенцию</li><li>Температура внутри изделия</li></ul><h4>2. Выборочный контроль (ежедневный)</h4><p>Главный технолог или его представитель проводит выборочные проверки в каждой точке.</p><h4>3. Систематический контроль (еженедельный)</h4><p>Лабораторные анализы по ключевым показателям:</p><ul><li>Влажность готовой продукции</li><li>Кислотность теста</li><li>Микробиологические показатели</li></ul><h4>Фиксация брака</h4><p>Каждый случай брака фиксируется в системе с указанием:</p><ul><li>Дата, время, смена</li><li>Наименование изделия</li><li>Количество</li><li>Причина (по категориям: тесто, выпечка, оформление, прочее)</li><li>Ответственный сотрудник</li><li>Принятые меры</li></ul><div class="err-box"><b>Целевой показатель:</b> общий уровень брака по сети не более 2%. При превышении 2.5% — немедленный анализ причин и план корректирующих мероприятий.</div>`}
+  ],
+  10:[
+    {title:'Положение о бухгалтерском учёте',content:`<h3>Общие положения</h3><p>Бухгалтерский учёт в сети «Crust Issues Bakery» ведётся в соответствии с ФСБУ и внутренними стандартами компании.</p><h4>Учётные регистры</h4><ul><li>Кассовые книги по каждой точке</li><li>Журналы хозяйственных операций</li><li>Главная книга</li><li>Карточки счетов учёта</li></ul><h4>Первичные документы</h4><p>Все хозяйственные операции должны подтверждаться первичными документами:</p><ul><li>Приходные кассовые ордера</li><li>Товарные накладные</li><li>Акты выполненных работ</li><li>Платёжные поручения</li><li>Авансовые отчёты</li></ul><h4>Сроки предоставления отчётности</h4><table><tr><th>Вид отчётности</th><th>Срок</th></tr><tr><td>Ежедневный кассовый отчёт</td><td>до 10:00 следующего дня</td></tr><tr><td>Еженедельный отчёт по точкам</td><td>до 12:00 понедельника</td></tr><tr><td>Ежемесячный финансовый отчёт</td><td>до 5 числа следующего месяца</td></tr><tr><td>Квартальная отчётность</td><td>до 15 числа после квартала</td></tr></table><div class="warn-box"><b>Важно:</b> все документы хранятся в системе не менее 5 лет в электронном виде и дублируются на бумажных носителях.</div>`},
+    {title:'Порядок работы с платежами',content:`<h3>Виды платежей</h3><h4>1. Платежи поставщикам</h4><ol><li>Supplier формирует заявку на оплату</li><li>Главный бухгалтер проверяет наличие документов (накладная, счёт, акт)</li><li>Сверка с бюджетной статьёй</li><li>Утверждение директором (при сумме свыше 100 000 руб.)</li><li>Проведение платежа</li><li>Отражение в учёте</li></ol><h4>2. Зарплатные платежи</h4><p>Зарплата выплачивается 2 раза в месяц: 10 и 25 числа. Расчётный лист формируется автоматически и доступен сотрудникам в системе.</p><h4>3. Налоговые платежи</h4><p>Все налоговые платежи проводятся согласно налоговому календарю. Ответственность — главный бухгалтер.</p><h4>Контроль дебиторской задолженности</h4><p>Еженедельный мониторинг задолженностей. При просрочке более 30 дней — эскалация директору.</p><div class="err-box"><b>Запрещено:</b> проведение платежей без соответствующих первичных документов.</div>`},
+    {title:'Финансовая отчётность',content:`<h3>Виды отчётов</h3><h4>1. Отчёт о прибылях и убытках (P&L)</h4><p>Формируется ежемесячно. Включает:</p><ul><li>Выручка по точкам и в целом по сети</li><li>Себестоимость проданных товаров</li><li>Валовая прибыль</li><li>Операционные расходы (с детализацией по статьям)</li><li>EBITDA</li><li>Чистая прибыль</li></ul><h4>2. Баланс</h4><p>Ежеквартально. Отражает активы, обязательства и собственный капитал.</p><h4>3. Отчёт о движении денежных средств</h4><p>Ежемесячно. Операционная, инвестиционная и финансовая деятельность.</p><h4>4. Управленческая отчётность</h4><p>Еженедельно для директора:</p><ul><li>Выручка vs план</li><li>Рентабельность по точкам</li><li>Ключевые отклонения</li><li>Прогноз до конца месяца</li></ul><div class="warn-box"><b>Требование:</b> все отчёты должны быть сверены с данными касс и банковскими выписками.</div>`}
+  ],
+  9:[
+    {title:'Регламент работы с поставщиками',content:`<h3>База поставщиков</h3><p>Все поставщики должны быть зарегистрированы в системе и пройти процедуру аккредитации:</p><ol><li>Подача заявки и пакета документов (Устав, ИНН, лицензии)</li><li>Проверка службой безопасности</li><li>Предоставление образцов продукции</li><li>Лабораторные испытания (при необходимости)</li><li>Согласование коммерческих условий</li><li>Подписание договора</li></ol><h4>Категории поставщиков</h4><table><tr><th>Категория</th><th>Объём закупок</th><th>Условия</th></tr><tr><td>Стратегический</td><td>Более 1 млн руб./мес</td><td>Долгосрочный контракт, особые цены</td></tr><tr><td>Основной</td><td>200 тыс — 1 млн руб./мес</td><td>Годовой контракт</td></tr><tr><td>Дополнительный</td><td>Менее 200 тыс руб./мес</td><td>Разовые заказы</td></tr></table><h4>Оценка поставщиков</h4><p>Ежеквартально по критериям:</p><ul><li>Качество продукции (40%)</li><li>Соблюдение сроков поставки (30%)</li><li>Ценовая конкурентоспособность (20%)</li><li>Сервис и коммуникация (10%)</li></ul><div class="warn-box"><b>Важно:</b> поставщики с рейтингом ниже 7 баллов подлежат пересмотру или замене.</div>`},
+    {title:'Порядок оформления закупок',content:`<h3>Процесс закупки</h3><ol><li><b>Заявка от точки.</b> Управляющий формирует заявку в системе с указанием потребности.</li><li><b>Проверка остатков.</b> Кладовщик подтверждает фактическое наличие на складе.</li><li><b>Сводная заявка.</b> Supplier формирует сводную заявку по всем точкам.</li><li><b>Выбор поставщика.</b> Согласно утверждённому рейтингу и условиям.</li><li><b>Согласование.</b> При сумме свыше 100 000 руб. — согласование с директором.</li><li><b>Размещение заказа.</b> Отправка заказа поставщику с фиксацией сроков.</li><li><b>Контроль исполнения.</b> Отслеживание статуса заказа.</li><li><b>Приёмка.</b> Кладовщик принимает товар по количеству и качеству.</li><li><b>Оплата.</b> Формирование заявки на оплату бухгалтерии.</li></ol><h4>Сроки</h4><ul><li>Обычная закупка — 3-5 рабочих дней</li><li>Срочная закупка — 1-2 рабочих дня (с наценкой)</li><li>Сезонные закупки — планируются за 1 месяц</li></ul><div class="err-box"><b>Запрещено:</b> размещение заказов у неаккредитованных поставщиков без письменного согласования с директором.</div>`},
+    {title:'Стандарты приёмки сырья',content:`<h3>Приёмка товара</h3><p>Приёмка осуществляется кладовщиком в присутствии водителя-экспедитора. Порядок действий:</p><ol><li>Проверка сопроводительных документов (накладная, сертификат качества, ветеринарное свидетельство — для продукции животного происхождения)</li><li>Проверка целостности упаковки</li><li>Пересчёт количества (по местам, весу, штукам)</li><li>Выборочная проверка качества</li><li>Проверка сроков годности</li><li>Проверка температурного режима (для охлаждённой продукции)</li><li>Подписание документов приёмки</li><li>Внесение данных в систему</li><li>Размещение товара на складе согласно правилам</li></ol><h4>Критерии бракования</h4><ul><li>Повреждённая упаковка</li><li>Несоответствие количества (более 2%)</li><li>Истечение более 1/3 срока годности</li><li>Нарушение температурного режима</li><li>Органолептические отклонения</li><li>Отсутствие документов</li></ul><div class="err-box"><b>При выявлении брака:</b> составляется акт о расхождениях, товар не принимается, supplier уведомляет поставщика в течение 2 часов.</div>`}
+  ],
+  8:[
+    {title:'Правила внутреннего трудового распорядка',content:`<h3>Режим работы</h3><p>Для разных категорий сотрудников установлен следующий режим:</p><table><tr><th>Категория</th><th>Начало</th><th>Окончание</th><th>Обед</th></tr><tr><td>Администрация</td><td>09:00</td><td>18:00</td><td>1 час</td></tr><tr><td>Управляющие точек</td><td>07:30</td><td>17:00</td><td>1 час</td></tr><tr><td>Производство</td><td>06:00-07:00</td><td>15:00-16:00</td><td>30 мин</td></tr><tr><td>Торговый зал</td><td>08:00</td><td>17:00</td><td>1 час</td></tr><tr><td>Техперсонал</td><td>06:00</td><td>15:00</td><td>30 мин</td></tr></table><h4>Учёт рабочего времени</h4><p>Все сотрудники отмечают начало и окончание смены в системе. Опоздание более 15 минут фиксируется автоматически и учитывается при расчёте премии.</p><h4>Дисциплинарные взыскания</h4><ol><li>Замечание (при первом нарушении)</li><li>Выговор (при повторном нарушении в течение 3 месяцев)</li><li>Увольнение (при систематических нарушениях)</li></ol><div class="warn-box"><b>Важно:</b> все дисциплинарные взыскания должны быть документально оформлены и занесены в систему HR-администратором.</div>`},
+    {title:'Порядок контроля активности сотрудников',content:`<h3>Мониторинг активности</h3><p>HR-администратор ежедневно контролирует:</p><ul><li>Отметки о начале/окончании смены</li><li>Выполнение ежедневных задач</li><li>Отправку отчётов</li><li>Активность в системе (логины, действия)</li></ul><h4>Ежедневные действия HR</h4><ol><li>09:30 — проверка присутствия всех сотрудников</li><li>11:00 — проверка выполнения утренних задач</li><li>15:00 — промежуточный контроль</li><li>18:00 — итоговый контроль, выявление просроченных задач</li></ol><h4>Работа с просроченными задачами</h4><p>При выявлении просроченной задачи:</p><ol><li>Автоматическое уведомление сотруднику</li><li>Через 2 часа — уведомление руководителю</li><li>Через 4 часа — эскалация на уровень выше</li><li>Фиксация в личном деле сотрудника</li></ol><div class="warn-box"><b>Отчётность:</b> еженедельный отчёт директору о состоянии дисциплины и активности персонала.</div>`},
+    {title:'Регламент работы с задачами',content:`<h3>Жизненный цикл задачи</h3><ol><li><b>Создание.</b> Руководитель формулирует задачу с указанием исполнителя, срока, приоритета.</li><li><b>Назначение.</b> Исполнитель получает уведомление.</li><li><b>Принятие.</b> Исполнитель подтверждает принятие или запрашивает уточнения.</li><li><b>Выполнение.</b> Статус «В работе».</li><li><b>Отчёт.</b> Исполнитель отмечает выполнение с комментарием и результатом.</li><li><b>Проверка.</b> Руководитель принимает работу или возвращает на доработку.</li><li><b>Закрытие.</b> Задача архивируется.</li></ol><h4>Приоритеты задач</h4><table><tr><th>Приоритет</th><th>Срок выполнения</th><th>Уведомления</th></tr><tr><td>Критический</td><td>До 4 часов</td><td>Каждые 30 мин</td></tr><tr><td>Высокий</td><td>До 1 дня</td><td>Каждые 2 часа</td></tr><tr><td>Обычный</td><td>До 3 дней</td><td>Ежедневно</td></tr><tr><td>Низкий</td><td>До 7 дней</td><td>Еженедельно</td></tr></table><h4>Шаблоны задач</h4><p>HR-администратор создаёт и поддерживает библиотеку шаблонов ежедневных задач для каждой должности.</p>`}
+  ],
+  7:[
+    {title:'Регламент открытия и закрытия точки',content:`<h3>Открытие точки (07:30-08:00)</h3><ol><li>Приход за 30 минут до открытия</li><li>Включение освещения, сигнализации, оборудования</li><li>Проверка присутствия всех сотрудников смены</li><li>Приём продукции из производства (проверка количества и качества)</li><li>Выкладка продукции на витрину</li><li>Проверка ценников</li><li>Подготовка кассы (инкассация, проверка чековой ленты)</li><li>Проверка чистоты торгового зала</li><li>Включение музыки (фоновой)</li><li>Открытие дверей для посетителей ровно в 08:00</li><li>Отметка в системе об открытии</li></ol><h3>Закрытие точки (после 20:00)</h3><ol><li>Прекращение обслуживания за 30 минут до закрытия</li><li>Подведение итогов смены (Z-отчёт кассы)</li><li>Инкассация выручки</li><li>Проверка остатков на витрине (списание непроданной продукции)</li><li>Уборка торгового зала</li><li>Выключение оборудования</li><li>Проверка закрытия всех помещений</li><li>Постановка на сигнализацию</li><li>Отметка в системе о закрытии</li><li>Отправка ежедневного отчёта территориальному управляющему</li></ol><div class="err-box"><b>Запрещено:</b> оставлять точку без хотя бы одного ответственного сотрудника в любое время работы.</div>`},
+    {title:'Порядок работы с жалобами клиентов',content:`<h3>Классификация жалоб</h3><h4>Категория 1 — простые (решаются на месте)</h4><ul><li>Недовольство временем обслуживания</li><li>Вопросы по ассортименту</li><li>Небольшие замечания к качеству</li></ul><p><b>Действия:</b> выслушать, извиниться, предложить решение (замена, скидка 10%).</p><h4>Категория 2 — средние (требуют участия управляющего)</h4><ul><li>Серьёзные замечания к качеству продукции</li><li>Конфликтные ситуации</li><li>Жалобы на сотрудников</li></ul><p><b>Действия:</b> вызов управляющего, подробное выяснение, компенсация (возврат, бесплатный продукт), запись в книгу жалоб.</p><h4>Категория 3 — критические (эскалация)</h4><ul><li>Жалобы на здоровье (аллергические реакции, отравления)</li><li>Инциденты с безопасностью</li><li>Проверки контролирующих органов</li></ul><p><b>Действия:</b> немедленное уведомление территориального управляющего и директора, составление акта.</p><h4>Принципы работы с жалобами</h4><ol><li>Выслушать клиента до конца, не перебивая</li><li>Проявить эмпатию и понимание</li><li>Извиниться за доставленные неудобства</li><li>Предложить конкретное решение</li><li>Поблагодарить за обратную связь</li><li>Зафиксировать жалобу в системе</li></ol><div class="warn-box"><b>Целевой показатель:</b> не более 2 жалоб на точку в день. При превышении — анализ причин с управляющим.</div>`},
+    {title:'Стандарт обслуживания клиентов',content:`<h3>Приветствие</h3><p>Каждый входящий клиент должен быть поприветствован в течение 10 секунд:</p><p><i>«Доброе утро/день/вечер! Добро пожаловать в Crust Issues Bakery!»</i></p><h3>Обслуживание</h3><ol><li>Установить зрительный контакт, улыбнуться</li><li>Выяснить потребности (открытые вопросы)</li><li>Предложить продукцию (с описанием вкуса, состава)</li><li>Предложить сопутствующие товары (напитки, соусы)</li><li>Принять заказ, повторить для подтверждения</li><li>Быстро и аккуратно выполнить заказ</li><li>Поблагодарить за покупку</li></ol><h3>Прощание</h3><p><i>«Спасибо за покупку! Будем рады видеть вас снова!»</i></p><h3>Запрещённые действия</h3><ul><li>Разговаривать с коллегами в присутствии клиента</li><li>Пользоваться телефоном</li><li>Есть на рабочем месте</li><li>Грубить или игнорировать клиента</li></ul><div class="warn-box"><b>Стандарт:</b> время обслуживания одного клиента — не более 3 минут.</div>`}
+  ],
+  6:[
+    {title:'Технологические карты основных изделий',content:`<h3>Багет французский (50 шт)</h3><h4>Состав:</h4><ul><li>Мука пшеничная в/с — 12,5 кг</li><li>Вода питьевая — 7,5 л</li><li>Дрожжи прессованные — 250 г</li><li>Соль — 225 г</li><li>Улучшитель — 50 г</li></ul><h4>Технология:</h4><ol><li>Замес теста (8 мин на низкой скорости, 4 мин на высокой)</li><li>Температура теста после замеса: 24-25 C</li><li>Отдых теста — 20 минут</li><li>Деление на заготовки по 400 г</li><li>Предварительная расстойка — 10 минут</li><li>Формовка багетов</li><li>Финальная расстойка — 45-60 мин при 28-30 C</li><li>Надрезы (4-5 надрезов под углом 45)</li><li>Выпечка: 230 C, 22-25 минут, с паром первые 5 минут</li></ol><h4>Контрольные точки:</h4><ul><li>Цвет корки — золотисто-коричневый</li><li>Толщина корки — 2-3 мм</li><li>Мякиш — равномерная пористость</li><li>Вес готового изделия — 350+-15 г</li></ul><div class="warn-box"><b>Выход:</b> 50 багетов из указанного количества сырья. Время полного цикла — около 3 часов.</div>`},
+    {title:'Порядок распределения задач между пекарями',content:`<h3>Принципы распределения</h3><ol><li><b>Равномерная загрузка.</b> Каждый пекарь получает задание пропорционально его квалификации.</li><li><b>Специализация.</b> Опытные пекари — на сложные изделия, начинающие — на простые.</li><li><b>Контроль качества.</b> За каждой линией закреплён ответственный.</li><li><b>Взаимозаменяемость.</b> Каждый пекарь должен знать минимум 3 позиции.</li></ol><h4>Утренняя планёрка (06:00)</h4><ol><li>Проверка присутствия всех сотрудников</li><li>Ознакомление с планом производства на день</li><li>Распределение заданий по сотрудникам</li><li>Проверка наличия сырья</li><li>Напоминание о критических задачах</li></ol><h4>Контроль в течение смены</h4><ul><li>10:00 — промежуточный контроль выполнения плана</li><li>13:00 — корректировка плана при необходимости</li><li>15:00 — финальный контроль, отчёт</li></ul><h4>Фиксация брака</h4><p>Каждый случай брака фиксируется в системе с указанием причины и ответственного. Анализ брака проводится еженедельно.</p><div class="warn-box"><b>Целевой показатель:</b> не более 2% брака от общего объёма производства.</div>`},
+    {title:'Стандарты качества готовой продукции',content:`<h3>Органолептические показатели</h3><h4>Хлебобулочные изделия</h4><table><tr><th>Показатель</th><th>Требование</th></tr><tr><td>Форма</td><td>Соответствует типу изделия, без деформаций</td></tr><tr><td>Поверхность</td><td>Ровная, без трещин и пузырей</td></tr><tr><td>Цвет корки</td><td>От светло-золотистого до коричневого</td></tr><tr><td>Состояние мякиша</td><td>Пропечённый, эластичный, без комков</td></tr><tr><td>Вкус и запах</td><td>Свойственный изделию, без посторонних</td></tr><tr><td>Влажность</td><td>Согласно ТТК (+-2%)</td></tr></table><h4>Кондитерские изделия</h4><ul><li>Кремы — однородная консистенция, без расслоения</li><li>Глазурь — ровная, без подтёков</li><li>Декор — соответствует эталонному образцу</li><li>Температура хранения — согласно ТТК</li></ul><h3>Брак и его виды</h3><h4>Критический брак (подлежит уничтожению)</h4><ul><li>Недопёк</li><li>Посторонние включения</li><li>Нарушение микробиологии</li></ul><h4>Устранимый брак</h4><ul><li>Незначительные деформации</li><li>Отклонения по внешнему виду</li></ul><div class="err-box"><b>Критический брак:</b> немедленное изъятие из оборота, акт утилизации, расследование причин.</div>`}
+  ],
+  5:[
+    {title:'Правила приёмки товара',content:`<h3>Подготовка к приёмке</h3><ol><li>Получить информацию о предстоящей поставке (наименование, количество, время)</li><li>Подготовить место приёмки</li><li>Проверить работу весов и терминала</li><li>Подготовить документы (заказ-наряд)</li></ol><h3>Процесс приёмки</h3><ol><li><b>Проверка документов.</b> Товарная накладная, сертификат качества, ветеринарное свидетельство (при необходимости).</li><li><b>Визуальный осмотр.</b> Целостность упаковки, отсутствие повреждений.</li><li><b>Пересчёт.</b> По местам, весу или штукам — в зависимости от типа товара.</li><li><b>Выборочная проверка качества.</b> Для каждой партии — вскрытие минимум 5% упаковки.</li><li><b>Проверка сроков годности.</b> Не менее 2/3 от общего срока.</li><li><b>Контроль температуры.</b> Для охлаждённой продукции — не выше +6 C.</li><li><b>Подписание документов.</b> Только после полного соответствия.</li><li><b>Внесение в систему.</b> Сразу после приёмки.</li><li><b>Размещение на складе.</b> Согласно правилам товарного соседства и FIFO.</li></ol><h4>При расхождениях</h4><p>Составляется акт о расхождениях в 2 экземплярах. Товар с расхождениями не принимается. Supplier уведомляется в течение 2 часов.</p><div class="err-box"><b>Запрещено:</b> принимать товар без сопроводительных документов.</div>`},
+    {title:'Правило FIFO и хранение товаров',content:`<h3>Принцип FIFO (First In — First Out)</h3><p>Первым приходит — первым уходит. Товары с более ранним сроком годности размещаются ближе к зоне выдачи.</p><h4>Правила размещения</h4><ol><li>Каждая позиция имеет своё место на складе</li><li>Маркировка: наименование, дата поступления, срок годности</li><li>Цветовая маркировка по срокам годности:</li></ol><ul><li>Зелёный — срок более 7 дней</li><li>Жёлтый — срок 3-7 дней</li><li>Красный — срок менее 3 дней (требует срочного использования)</li></ul><h3>Товарное соседство</h3><table><tr><th>Категория</th><th>Условия хранения</th></tr><tr><td>Мука, сахар</td><td>Сухое помещение, t 15-20 C, влажность = 70%</td></tr><tr><td>Молочные продукты</td><td>Холодильник, t +2...+6 C</td></tr><tr><td>Яйцо</td><td>Холодильник, t +2...+5 C</td></tr><tr><td>Дрожжи</td><td>Холодильник, t +2...+4 C</td></tr><tr><td>Шоколад</td><td>Сухое помещение, t 15-18 C</td></tr></table><h3>Инвентаризация</h3><p>Проводится 2 раза в месяц (1 и 15 числа). Полная инвентаризация — ежеквартально. Результаты заносятся в систему.</p><div class="warn-box"><b>Важно:</b> товары с истёкшим сроком годности немедленно изолируются и утилизируются по акту.</div>`},
+    {title:'Санитарные нормы склада',content:`<h3>Требования к помещению</h3><ul><li>Ежедневная влажная уборка</li><li>Генеральная уборка — 1 раз в неделю</li><li>Дезинфекция — 1 раз в месяц</li><li>Температура — согласно требованиям хранимой продукции</li><li>Влажность — контролируемая</li><li>Вентиляция — исправная, постоянная</li></ul><h3>Требования к персоналу</h3><ol><li>Наличие медицинской книжки</li><li>Спецодежда (халат, головной убор, обувь)</li><li>Соблюдение правил личной гигиены</li><li>Мытьё рук перед работой и после перерывов</li></ol><h3>Борьба с вредителями</h3><p>Профилактическая дератизация и дезинсекция — 1 раз в квартал специализированной организацией. Ежедневный визуальный контроль.</p><h3>Документация</h3><ul><li>Журнал уборки (ежедневно)</li><li>Журнал температурного режима (ежедневно)</li><li>Журнал дезинфекции</li><li>Акты дератизации/дезинсекции</li></ul><div class="err-box"><b>Запрещено:</b> хранение посторонних предметов, продуктов личного потребления, хранение товаров на полу без поддонов.</div>`}
+  ],
+  4:[
+    {title:'Технологическая карта багета французского',content:`<h3>Багет французский</h3><p><b>Код:</b> Р-001 | <b>Выход:</b> 50 шт по 350 г</p><h4>Сырьё:</h4><table><tr><th>Ингредиент</th><th>Количество</th></tr><tr><td>Мука пшеничная в/с</td><td>12,5 кг</td></tr><tr><td>Вода питьевая</td><td>7,5 л</td></tr><tr><td>Дрожжи прессованные</td><td>250 г</td></tr><tr><td>Соль поваренная</td><td>225 г</td></tr><tr><td>Улучшитель</td><td>50 г</td></tr></table><h4>Технологический процесс:</h4><ol><li><b>Подготовка сырья.</b> Проверить качество и температуру ингредиентов. Мука — комнатная температура (20-22 C), вода — 22-24 C.</li><li><b>Замес теста.</b> 8 минут на низкой скорости, 4 минуты на высокой. Температура теста после замеса — 24-25 C.</li><li><b>Отдых теста.</b> 20 минут в деже под плёнкой.</li><li><b>Деление.</b> На заготовки по 400 г (учёт упёка).</li><li><b>Предварительная расстойка.</b> 10 минут на столе.</li><li><b>Формовка.</b> Придание формы багета, длина 55-60 см.</li><li><b>Финальная расстойка.</b> 45-60 минут при 28-30 C, влажность 75%.</li><li><b>Надрезы.</b> 4-5 надрезов под углом 45, глубина 1 см.</li><li><b>Выпечка.</b> 230 C, 22-25 минут, с паром первые 5 минут.</li><li><b>Охлаждение.</b> 30-40 минут на решётке.</li></ol><h4>Контроль качества:</h4><ul><li>Цвет корки — золотисто-коричневый, равномерный</li><li>Толщина корки — 2-3 мм</li><li>Мякиш — равномерная пористость, эластичный</li><li>Вес готового — 350+-15 г</li></ul><div class="warn-box"><b>Время полного цикла:</b> около 3 часов. Планируйте работу с учётом этого времени.</div>`},
+    {title:'Санитарные правила для пекарей',content:`<h3>Личная гигиена</h3><ol><li>Ежедневный душ перед работой</li><li>Чистая спецодежда (меняется ежедневно)</li><li>Головной убор — обязательно, полностью закрывает волосы</li><li>Сменная обувь — чистая, закрытая</li><li>Ногти — коротко острижены, без лака</li><li>Украшения — сняты (кольца, часы, браслеты)</li><li>Мытьё рук:</li></ol><ul><li>Перед началом работы</li><li>После посещения санузла</li><li>После каждого перерыва</li><li>После контакта с сырым сырьём (яйца)</li><li>После прикосновения к лицу, волосам</li><li>После уборки</li></ul><h3>Правила на рабочем месте</h3><ul><li>Не пробовать продукцию руками (использовать одноразовые ложки)</li><li>Не разговаривать над открытой продукцией</li><li>Не работать при признаках заболевания</li><li>Не хранить личные вещи в производственной зоне</li><li>Не есть и не пить в производственной зоне</li></ul><h3>Санитарная обработка</h3><ul><li>Рабочие поверхности — после каждой операции</li><li>Оборудование — в конце смены</li><li>Инвентарь — после каждого использования</li><li>Полы — 2 раза в смену</li></ul><div class="err-box"><b>Важно:</b> при выявлении признаков заболевания (температура, расстройство ЖКТ, кожные заболевания) — немедленно сообщить заведующему производством и отстраниться от работы.</div>`},
+    {title:'Инструкция по работе с тестомесом',content:`<h3>Перед началом работы</h3><ol><li>Проверить исправность оборудования (визуальный осмотр)</li><li>Убедиться в наличии заземления</li><li>Проверить чистоту дежи и рабочих органов</li><li>Проверить надёжность крепления дежи</li><li>Надеть спецодежду и средства защиты</li></ol><h3>Процесс замеса</h3><ol><li>Загрузить сухие ингредиенты в дежу</li><li>Добавить жидкие ингредиенты</li><li>Закрыть защитную решётку</li><li>Включить машину на низкую скорость</li><li>После однородности — переключить на высокую</li><li>Контролировать температуру теста (не выше 26 C)</li><li>По окончании — выключить машину, дождаться полной остановки</li></ol><h3>После работы</h3><ol><li>Отключить машину от электросети</li><li>Извлечь дежу</li><li>Выгрузить тесто</li><li>Промыть дежу и рабочие органы</li><li>Протереть корпус машины</li><li>Сделать запись в журнале обслуживания</li></ol><h4>Техника безопасности</h4><div class="err-box"><b>КАТЕГОРИЧЕСКИ ЗАПРЕЩЕНО:</b><ul><li>Опускать руки в работающую дежу</li><li>Работать без защитной решётки</li><li>Оставлять работающую машину без присмотра</li><li>Работать на неисправном оборудовании</li><li>Перегружать дежу сверх нормы</li></ul></div><p>При любых неисправностях — немедленно прекратить работу и сообщить заведующему производством.</p>`}
+  ],
+  '4k':[
+    {title:'Рецептура торта «Медовик»',content:`<h3>Торт «Медовик» классический</h3><p><b>Код:</b> СТП-12 | <b>Выход:</b> 1 торт весом 1,2 кг</p><h4>Коржи (8 штук):</h4><table><tr><th>Ингредиент</th><th>Количество</th></tr><tr><td>Мука пшеничная</td><td>450 г</td></tr><tr><td>Мёд</td><td>150 г</td></tr><tr><td>Сахар</td><td>200 г</td></tr><tr><td>Масло сливочное</td><td>100 г</td></tr><tr><td>Яйца</td><td>3 шт</td></tr><tr><td>Сода</td><td>10 г</td></tr></table><h4>Крем сметанный:</h4><table><tr><th>Ингредиент</th><th>Количество</th></tr><tr><td>Сметана 30%</td><td>700 г</td></tr><tr><td>Сахарная пудра</td><td>250 г</td></tr><tr><td>Масло сливочное</td><td>100 г</td></tr></table><h4>Технология:</h4><ol><li><b>Приготовление медовой массы.</b> Растопить мёд с сахаром на водяной бане до растворения. Добавить соду — масса увеличится в объёме.</li><li><b>Замес теста.</b> В остывшую медовую массу добавить яйца, размягчённое масло, муку. Тесто должно быть мягким, не липким.</li><li><b>Формовка коржей.</b> Разделить тесто на 8 частей. Раскатать каждую в тонкий пласт (2-3 мм) по размеру формы.</li><li><b>Выпечка.</b> 180 C, 5-7 минут каждый корж. Коржи должны стать золотистыми.</li><li><b>Приготовление крема.</b> Взбить сметану с сахарной пудрой до пышности. Добавить размягчённое масло, взбить ещё раз.</li><li><b>Сборка.</b> Промазать каждый корж кремом (примерно 80 г на корж). Обрезки от коржей измельчить и использовать для обсыпки.</li><li><b>Пропитка.</b> Минимум 6 часов при +4 C (лучше — ночь).</li><li><b>Декор.</b> Обсыпка крошкой, украшение по стандарту.</li></ol><div class="warn-box"><b>Срок годности:</b> 72 часа при t +2...+6 C.</div>`},
+    {title:'Стандарты украшения кондитерских изделий',content:`<h3>Общие требования</h3><p>Все кондитерские изделия должны соответствовать утверждённым эталонным образцам. Фотографии эталонов размещены в производственном цехе.</p><h4>Требования к декору</h4><ul><li>Симметричность расположения элементов</li><li>Чистота исполнения (без подтёков, размазов)</li><li>Соответствие цветовой гамме эталона</li><li>Аккуратность кромок и границ</li><li>Наличие фирменного элемента (логотип, надпись)</li></ul><h4>Используемые материалы</h4><table><tr><th>Материал</th><th>Применение</th><th>Хранение</th></tr><tr><td>Шоколадная глазурь</td><td>Покрытие тортов, пирожных</td><td>+15...+18 C</td></tr><tr><td>Мастика</td><td>Фигурки, покрытие</td><td>В герметичной упаковке</td></tr><tr><td>Крем масляный</td><td>Розочки, надписи</td><td>+4...+6 C, не более 24 ч</td></tr><tr><td>Фрукты/ягоды</td><td>Свежий декор</td><td>+2...+4 C, день изготовления</td></tr></table><h4>Контроль качества</h4><p>Каждое изделие перед выдачей проверяется на соответствие эталону. Изделия с отклонениями не допускаются к продаже.</p><div class="warn-box"><b>Важно:</b> все декоративные элементы должны быть съедобными и безопасными. Использование несъедобных украшений (кроме специальных свечей) запрещено.</div>`},
+    {title:'Правила хранения кремов',content:`<h3>Температурные режимы</h3><table><tr><th>Вид крема</th><th>Температура</th><th>Срок хранения</th></tr><tr><td>Сметанный</td><td>+2...+6 C</td><td>24 часа</td></tr><tr><td>Масляный</td><td>+2...+6 C</td><td>36 часов</td></tr><tr><td>Заварной</td><td>+2...+6 C</td><td>6 часов</td></tr><tr><td>Белковый</td><td>+2...+6 C</td><td>24 часа</td></tr><tr><td>Сливочный</td><td>+2...+6 C</td><td>24 часа</td></tr></table><h3>Правила приготовления</h3><ol><li>Использовать только свежие ингредиенты</li><li>Соблюдать рецептуру с точностью до грамма</li><li>Использовать чистую продезинфицированную посуду</li><li>Готовить небольшими партиями (не более 3 кг за раз)</li><li>Сразу после приготовления — охладить до +4 C</li><li>Маркировать ёмкость: вид крема, дата и время приготовления, срок годности</li></ol><h3>Транспортировка и использование</h3><ul><li>Перемещение — только в закрытой таре</li><li>Время нахождения при комнатной температуре — не более 30 минут</li><li>Использование — чистым инвентарём</li><li>Остатки крема — утилизация (не смешивать со свежим)</li></ul><div class="err-box"><b>Категорически запрещено:</b><ul><li>Использовать крем с истёкшим сроком годности</li><li>Допускать попадание посторонних предметов</li><li>Повторно замораживать оттаявший крем</li><li>Хранить крем без маркировки</li></ul></div>`}
+  ],
+  3:[
+    {title:'Стандарт обслуживания клиентов',content:`<h3>Приветствие</h3><p>Каждый входящий клиент должен быть поприветствован в течение 10 секунд:</p><p><i>«Доброе утро/день/вечер! Добро пожаловать в Crust Issues Bakery!»</i></p><h3>Этапы обслуживания</h3><ol><li><b>Установление контакта.</b> Зрительный контакт, улыбка, приветствие.</li><li><b>Выявление потребностей.</b> Открытые вопросы: «Что бы вы хотели попробовать?», «Могу я вам что-то порекомендовать?»</li><li><b>Презентация продукции.</b> Рассказать о составе, вкусе, особенностях. Предложить новинки.</li><li><b>Дополнительные продажи.</b> Предложить напитки, соусы, сопутствующие товары.</li><li><b>Принятие заказа.</b> Повторить заказ для подтверждения.</li><li><b>Выполнение заказа.</b> Быстро и аккуратно упаковать.</li><li><b>Расчёт.</b> Назвать сумму, принять оплату, выдать чек.</li><li><b>Прощание.</b> «Спасибо за покупку! Будем рады видеть вас снова!»</li></ol><h3>Работа с возражениями</h3><p>Если клиент сомневается:</p><ul><li>Предложить попробовать (если возможно)</li><li>Рассказать о популярных позициях</li><li>Предложить альтернативу</li><li>Не давить — дать время на решение</li></ul><h3>Запрещённые действия</h3><ul><li>Разговаривать с коллегами в присутствии клиента</li><li>Пользоваться телефоном</li><li>Есть на рабочем месте</li><li>Грубить или игнорировать клиента</li></ul><div class="warn-box"><b>Стандарт:</b> время обслуживания одного клиента — не более 3 минут.</div>`},
+    {title:'Правила работы с кассой',content:`<h3>Открытие кассовой смены</h3><ol><li>Получить размен у старшего смены</li><li>Проверить наличие чековой ленты</li><li>Войти в кассовую программу под своим логином</li><li>Пробить тестовый чек</li><li>Проверить работу эквайринга</li><li>Зафиксировать начало смены в системе</li></ol><h3>В течение смены</h3><ul><li>Каждая операция — с выдачей чека</li><li>Возвраты — только с разрешения старшего смены</li><li>Личные деньги — отдельно от кассы</li><li>Перерыв — с передачей смены или закрытием кассы</li></ul><h3>Закрытие смены</h3><ol><li>Пробить Z-отчёт</li><li>Пересчитать наличные</li><li>Сверить с данными программы</li><li>Сдать выручку старшему смены (по инкассационной ведомости)</li><li>Составить отчёт о смене</li><li>Зафиксировать окончание смены в системе</li></ol><h4>При расхождениях</h4><p>Недостача/излишек — немедленно сообщить управляющему. Составляется акт. При систематических расхождениях — служебное расследование.</p><div class="err-box"><b>Запрещено:</b><ul><li>Оставлять кассу без присмотра</li><li>Передавать свой логин другим</li><li>Пробивать личные покупки через кассу</li><li>Хранить личные деньги в кассе</li></ul></div>`},
+    {title:'Инструкция по выкладке витрины',content:`<h3>Принципы выкладки</h3><ol><li><b>Принцип «золотой полки».</b> Самые маржинальные товары — на уровне глаз.</li><li><b>Принцип соседства.</b> Сочетаемые товары рядом (хлеб + масло, кофе + круассан).</li><li><b>Принцип изобилия.</b> Витрина должна выглядеть полной.</li><li><b>Принцип свежести.</b> Первой выкладывается более свежая продукция (FIFO).</li></ol><h3>Схема выкладки</h3><table><tr><th>Зона</th><th>Товары</th></tr><tr><td>Верхняя полка</td><td>Десерты, торты (премиум)</td></tr><tr><td>Средняя полка (уровень глаз)</td><td>Популярная выпечка, новинки</td></tr><tr><td>Нижняя полка</td><td>Хлеб, багеты</td></tr><tr><td>Тепловая витрина</td><td>Горячая выпечка</td></tr><tr><td>Холодильная витрина</td><td>Десерты с кремом</td></tr></table><h3>Контроль витрины</h3><ul><li>Каждые 2 часа — проверка полноты выкладки</li><li>При опустошении более 30% — заявка на пополнение</li><li>Все ценники — актуальные, читаемые</li><li>Чистота витрины — в течение всей смены</li></ul><h3>Маркировка</h3><p>Каждое изделие должно иметь ценник с указанием:</p><ul><li>Наименования</li><li>Цены</li><li>Состава (основные ингредиенты)</li><li>Срока годности</li></ul><div class="warn-box"><b>Важно:</b> продукция с истёкшим сроком годности немедленно удаляется из витрины и списывается.</div>`}
+  ],
+  2:[
+    {title:'Инструкция по подготовке ингредиентов',content:`<h3>Общие правила</h3><p>Кухонный работник отвечает за своевременную и точную подготовку ингредиентов для пекарей и кондитеров.</p><h4>Утренняя подготовка (06:30-07:30)</h4><ol><li>Получить задание от заведующего производством</li><li>Проверить наличие необходимых ингредиентов на рабочем месте</li><li>Получить со склада согласно заявке</li><li>Провести взвешивание по рецептуре</li><li>Подготовить ёмкости и инвентарь</li></ol><h4>Процесс взвешивания</h4><ol><li>Установить ёмкость на весы</li><li>Обнулить весы (функция тары)</li><li>Аккуратно насыпать ингредиент до нужного веса</li><li>Проверить точность (+-2 г)</li><li>Подписать ёмкость (название, вес, время)</li></ol><h4>Подготовка специфических ингредиентов</h4><table><tr><th>Ингредиент</th><th>Подготовка</th></tr><tr><td>Мука</td><td>Просеивание через сито</td></tr><tr><td>Дрожжи</td><td>Активация в тёплой воде (30 C)</td></tr><tr><td>Масло</td><td>Довести до комнатной температуры</td></tr><tr><td>Яйца</td><td>Проверить на свежесть, разбить в отдельную ёмкость</td></tr><tr><td>Шоколад</td><td>Растопить на водяной бане</td></tr></table><div class="warn-box"><b>Важно:</b> точность взвешивания — критический параметр. Отклонение более 5% может испортить всю партию.</div>`},
+    {title:'Правила помощи пекарям и кондитерам',content:`<h3>Обязанности</h3><p>Кухонный работник помогает пекарям и кондитерам в следующих операциях:</p><ul><li>Формовка изделий (по указанию пекаря)</li><li>Подготовка противней и форм</li><li>Загрузка/выгрузка печей (под контролем)</li><li>Упаковка готовой продукции</li><li>Мытьё инвентаря в течение смены</li><li>Поддержание чистоты рабочего места</li></ul><h4>Правила взаимодействия</h4><ol><li>Выполнять только те задания, которые дал непосредственный руководитель</li><li>При непонимании задачи — уточнить, не приступать без ясности</li><li>Не самостоятельно принимать решения о замене ингредиентов</li><li>Сообщать о любых отклонениях (нехватка, брак сырья)</li><li>Соблюдать последовательность операций</li></ol><h4>Техника безопасности</h4><ul><li>Работа с печами — только в термических перчатках</li><li>Работа с ножами — с соблюдением правил</li><li>Перемещение по цеху — осторожно, не бегать</li><li>При разливе — немедленно вытереть</li><li>О любых травмах — сразу сообщить руководителю</li></ul><div class="warn-box"><b>Важно:</b> вы несёте ответственность за порученную вам работу так же, как и пекарь за свою.</div>`},
+    {title:'Правила мытья инвентаря',content:`<h3>Последовательность мытья</h3><ol><li>Удалить крупные остатки продукции</li><li>Замочить в тёплой воде с моющим средством (5-10 минут)</li><li>Тщательно вымыть губкой/щёткой</li><li>Ополоснуть чистой водой</li><li>Обработать дезинфицирующим раствором</li><li>Ополоснуть ещё раз</li><li>Высушить на чистой подставке</li><li>Убрать на место хранения</li></ol><h4>Используемые средства</h4><table><tr><th>Средство</th><th>Для чего</th><th>Концентрация</th></tr><tr><td>Моющее для посуды</td><td>Основная мойка</td><td>По инструкции</td></tr><tr><td>Дезинфектант</td><td>Обработка</td><td>0.1-0.2%</td></tr><tr><td>Сода пищевая</td><td>Удаление запахов</td><td>1 ст.л. на 1 л</td></tr></table><h4>Особенности для разных типов инвентаря</h4><ul><li><b>Металлический:</b> мыть сразу после использования, вытирать насухо</li><li><b>Пластиковый:</b> избегать горячих жидкостей</li><li><b>Деревянный:</b> не замачивать, сразу мыть и сушить</li><li><b>Силиконовый:</b> можно мыть в посудомоечной машине</li></ul><h4>Контроль</h4><p>В конце смены заведующий производством проверяет чистоту всего инвентаря. При нарушениях — повторная мойка и замечание.</p><div class="err-box"><b>Запрещено:</b> использовать один и тот же инвентарь для сырого и готового без промежуточной мойки.</div>`}
+  ],
+  1:[
+    {title:'График уборки по СанПиН',content:`<h3>Ежедневная уборка</h3><table><tr><th>Время</th><th>Зона</th><th>Тип уборки</th></tr><tr><td>06:00-07:00</td><td>Производственный цех</td><td>Влажная уборка всех поверхностей, полов, оборудования</td></tr><tr><td>08:00-08:30</td><td>Торговый зал</td><td>Поддерживающая уборка перед открытием</td></tr><tr><td>12:00-12:30</td><td>Торговый зал</td><td>Промежуточная уборка</td></tr><tr><td>14:00-14:45</td><td>Санузлы</td><td>Генеральная уборка с дезинфекцией</td></tr><tr><td>15:00-15:30</td><td>Все помещения</td><td>Заключительная уборка смены</td></tr></table><h3>Еженедельная уборка (по дням)</h3><ul><li><b>Понедельник:</b> мытьё окон в производственном цехе</li><li><b>Вторник:</b> генеральная уборка складских помещений</li><li><b>Среда:</b> мытьё стен в производственном цехе</li><li><b>Четверг:</b> генеральная уборка санузлов</li><li><b>Пятница:</b> мытьё витрин, дверей, ручек</li><li><b>Суббота:</b> генеральная уборка торгового зала</li><li><b>Воскресенье:</b> генеральная уборка всех помещений</li></ul><h3>Ежемесячная уборка</h3><ul><li>Мытьё осветительных приборов</li><li>Чистка вентиляционных решёток</li><li>Генеральная обработка всех труднодоступных мест</li></ul><div class="warn-box"><b>Важно:</b> все уборки фиксируются в журнале с подписью. Журнал проверяется управляющим ежедневно.</div>`},
+    {title:'Инструкция по разведению моющих средств',content:`<h3>Используемые средства</h3><table><tr><th>Средство</th><th>Назначение</th><th>Концентрация</th></tr><tr><td>Универсальное моющее</td><td>Поверхности, полы</td><td>50 мл на 5 л воды</td></tr><tr><td>Для сантехники</td><td>Унитазы, раковины</td><td>100 мл на 1 л воды</td></tr><tr><td>Для стёкол</td><td>Окна, витрины</td><td>Без разведения</td></tr><tr><td>Дезинфектант</td><td>Обработка поверхностей</td><td>30 мл на 1 л воды</td></tr><tr><td>Для посуды</td><td>Инвентарь, посуда</td><td>По инструкции</td></tr></table><h3>Правила приготовления растворов</h3><ol><li>Надеть перчатки и, при необходимости, маску</li><li>В чистую ёмкость налить воду нужной температуры</li><li>Отмерить средство мерным колпачком</li><li>Добавить средство в воду (не наоборот!)</li><li>Тщательно перемешать</li><li>Подписать ёмкость (название средства, концентрация, дата)</li></ol><h3>Меры предосторожности</h3><div class="err-box"><b>КАТЕГОРИЧЕСКИ ЗАПРЕЩЕНО:</b><ul><li>Смешивать разные средства между собой</li><li>Использовать средства не по назначению</li><li>Превышать рекомендованную концентрацию</li><li>Хранить средства в немаркированной таре</li><li>Оставлять открытые ёмкости с растворами</li><li>Работать без средств защиты</li></ul></div><h3>Хранение средств</h3><ul><li>В специально отведённом месте</li><li>Вдали от продуктов питания</li><li>В оригинальной упаковке с этикеткой</li><li>При комнатной температуре</li><li>В недоступном для посторонних месте</li></ul>`},
+    {title:'Правила утилизации отходов',content:`<h3>Классификация отходов</h3><table><tr><th>Категория</th><th>Примеры</th><th>Контейнер</th></tr><tr><td>Пищевые отходы</td><td>Остатки продукции, очистки</td><td>С педалю, с крышкой</td></tr><tr><td>Перерабатываемые</td><td>Картон, пластик, стекло</td><td>Раздельные контейнеры</td></tr><tr><td>Обычный мусор</td><td>Бумага, упаковка</td><td>Обычный контейнер</td></tr><tr><td>Опасные</td><td>Разбитое стекло, лампы</td><td>Специальный контейнер</td></tr></table><h3>Порядок утилизации</h3><ol><li><b>Пищевые отходы.</b> Собираются в специальные контейнеры. Вывозятся специализированной организацией по договору. Контейнер моется и дезинфицируется ежедневно.</li><li><b>Списанная продукция.</b> Утилизируется по акту в присутствии материально ответственного лица. Акт подписывается и передаётся бухгалтерии.</li><li><b>Перерабатываемые.</b> Складываются в отдельные контейнеры, прессуются. Вывозятся по графику.</li><li><b>Разбитое стекло.</b> Немедленно убирается. Складывается в специальный промаркированный контейнер. Утилизируется отдельно.</li></ol><h3>Частота выноса мусора</h3><ul><li>Пищевые отходы — по мере заполнения (но не реже 2 раз в смену)</li><li>Обычный мусор — в конце смены</li><li>Перерабатываемые — по мере накопления</li></ul><div class="warn-box"><b>Важно:</b> все контейнеры должны быть промаркированы и содержаться в чистоте. Запрещено переполнение контейнеров.</div>`}
+  ]
+};
+
+const TASKS_V2 = [
+  {id:1,assigneeId:1,authorId:1,title:'Проверить общую статистику сети',status:'pending',priority:'high',deadline:'2026-12-11T12:00',createdAt:'2026-12-10T08:00',category:'admin',comment:'',files:[]},
+  {id:2,assigneeId:1,authorId:1,title:'Посмотреть отчёты территориальных управляющих',status:'progress',priority:'normal',deadline:'2026-12-11T17:00',createdAt:'2026-12-10T08:00',category:'admin',comment:'',files:[]},
+  {id:3,assigneeId:1,authorId:1,title:'Утвердить бюджет на декабрь',status:'pending',priority:'critical',deadline:'2026-12-12T18:00',createdAt:'2026-12-10T09:00',category:'admin',comment:'',files:[]},
+  {id:4,assigneeId:2,authorId:1,title:'Проверить работу закреплённых пекарен',status:'pending',priority:'high',deadline:'2026-12-11T13:00',createdAt:'2026-12-10T09:00',category:'admin',comment:'',files:[]},
+  {id:5,assigneeId:2,authorId:1,title:'Проверить отчёты управляющих',status:'progress',priority:'normal',deadline:'2026-12-11T18:00',createdAt:'2026-12-10T09:00',category:'admin',comment:'',files:[]},
+  {id:6,assigneeId:2,authorId:1,title:'Подготовить отчёт директору',status:'pending',priority:'high',deadline:'2026-12-11T19:00',createdAt:'2026-12-10T10:00',category:'admin',comment:'',files:[]},
+  {id:7,assigneeId:3,authorId:1,title:'Проверить качество продукции',status:'pending',priority:'high',deadline:'2026-12-11T12:00',createdAt:'2026-12-10T08:00',category:'quality',comment:'',files:[]},
+  {id:8,assigneeId:3,authorId:3,title:'Обновить рецептуру круассана',status:'progress',priority:'normal',deadline:'2026-12-12T18:00',createdAt:'2026-12-10T10:00',category:'production',comment:'',files:[]},
+  {id:9,assigneeId:4,authorId:1,title:'Проверить поступления и расходы',status:'pending',priority:'high',deadline:'2026-12-11T13:00',createdAt:'2026-12-10T09:00',category:'admin',comment:'',files:[]},
+  {id:10,assigneeId:4,authorId:1,title:'Проверить кассовые отчёты',status:'progress',priority:'normal',deadline:'2026-12-11T17:00',createdAt:'2026-12-10T09:00',category:'admin',comment:'',files:[]},
+  {id:11,assigneeId:5,authorId:1,title:'Проверить заявки от пекарен',status:'pending',priority:'high',deadline:'2026-12-11T11:00',createdAt:'2026-12-10T08:00',category:'warehouse',comment:'',files:[]},
+  {id:12,assigneeId:5,authorId:5,title:'Связаться с поставщиками муки',status:'progress',priority:'normal',deadline:'2026-12-11T14:00',createdAt:'2026-12-10T09:00',category:'warehouse',comment:'',files:[]},
+  {id:13,assigneeId:6,authorId:1,title:'Проверить активность сотрудников',status:'pending',priority:'normal',deadline:'2026-12-11T12:00',createdAt:'2026-12-10T09:00',category:'admin',comment:'',files:[]},
+  {id:14,assigneeId:6,authorId:6,title:'Найти просроченные задачи',status:'progress',priority:'high',deadline:'2026-12-11T14:00',createdAt:'2026-12-10T09:00',category:'admin',comment:'',files:[]},
+  {id:15,assigneeId:7,authorId:2,title:'Проверить открытие пекарни',status:'done',priority:'high',deadline:'2026-12-11T08:00',createdAt:'2026-12-10T18:00',category:'admin',comment:'Открыта вовремя',files:[]},
+  {id:16,assigneeId:7,authorId:2,title:'Проверить присутствие сотрудников',status:'done',priority:'normal',deadline:'2026-12-11T08:30',createdAt:'2026-12-10T18:00',category:'admin',comment:'Все на месте',files:[]},
+  {id:17,assigneeId:7,authorId:2,title:'Проверить производственный план',status:'progress',priority:'high',deadline:'2026-12-11T12:00',createdAt:'2026-12-10T19:00',category:'production',comment:'',files:[]},
+  {id:18,assigneeId:8,authorId:7,title:'Распределить задачи между пекарями',status:'done',priority:'high',deadline:'2026-12-11T08:00',createdAt:'2026-12-10T20:00',category:'production',comment:'',files:[]},
+  {id:19,assigneeId:8,authorId:7,title:'Установить план производства',status:'progress',priority:'high',deadline:'2026-12-11T10:00',createdAt:'2026-12-10T20:00',category:'production',comment:'',files:[]},
+  {id:20,assigneeId:9,authorId:5,title:'Проверить остатки',status:'done',priority:'normal',deadline:'2026-12-11T08:00',createdAt:'2026-12-10T18:00',category:'warehouse',comment:'',files:[]},
+  {id:21,assigneeId:9,authorId:5,title:'Принять поставки',status:'progress',priority:'high',deadline:'2026-12-11T12:00',createdAt:'2026-12-10T19:00',category:'warehouse',comment:'',files:[]},
+  {id:22,assigneeId:10,authorId:8,title:'Отметить начало смены',status:'done',priority:'normal',deadline:'2026-12-11T07:15',createdAt:'2026-12-10T20:00',category:'production',comment:'',files:[]},
+  {id:23,assigneeId:10,authorId:8,title:'Подготовить тесто для багетов',status:'progress',priority:'high',deadline:'2026-12-11T09:00',createdAt:'2026-12-10T20:00',category:'production',comment:'',files:[]},
+  {id:24,assigneeId:10,authorId:8,title:'Выпечь 50 круассанов',status:'pending',priority:'high',deadline:'2026-12-11T12:00',createdAt:'2026-12-10T20:00',category:'production',comment:'',files:[]},
+  {id:25,assigneeId:11,authorId:8,title:'Отметить начало смены',status:'done',priority:'normal',deadline:'2026-12-11T08:15',createdAt:'2026-12-10T20:00',category:'production',comment:'',files:[]},
+  {id:26,assigneeId:11,authorId:8,title:'Приготовить крем для торта',status:'progress',priority:'high',deadline:'2026-12-11T10:30',createdAt:'2026-12-10T20:00',category:'production',comment:'',files:[]},
+  {id:27,assigneeId:12,authorId:7,title:'Отметить начало смены',status:'done',priority:'normal',deadline:'2026-12-11T08:15',createdAt:'2026-12-10T20:00',category:'sales',comment:'',files:[]},
+  {id:28,assigneeId:12,authorId:7,title:'Подготовить кассу',status:'done',priority:'high',deadline:'2026-12-11T08:45',createdAt:'2026-12-10T20:00',category:'sales',comment:'',files:[]},
+  {id:29,assigneeId:12,authorId:7,title:'Выложить выпечку на витрину',status:'progress',priority:'normal',deadline:'2026-12-11T09:15',createdAt:'2026-12-10T20:00',category:'sales',comment:'',files:[]},
+  {id:30,assigneeId:13,authorId:8,title:'Отметить начало смены',status:'done',priority:'normal',deadline:'2026-12-11T06:45',createdAt:'2026-12-10T20:00',category:'production',comment:'',files:[]},
+  {id:31,assigneeId:13,authorId:8,title:'Подготовить рабочее место',status:'done',priority:'normal',deadline:'2026-12-11T07:15',createdAt:'2026-12-10T20:00',category:'production',comment:'',files:[]},
+  {id:32,assigneeId:13,authorId:8,title:'Взвесить продукты',status:'progress',priority:'normal',deadline:'2026-12-11T08:00',createdAt:'2026-12-10T20:00',category:'production',comment:'',files:[]},
+  {id:33,assigneeId:14,authorId:7,title:'Отметить начало смены',status:'done',priority:'normal',deadline:'2026-12-11T06:15',createdAt:'2026-12-10T20:00',category:'admin',comment:'',files:[]},
+  {id:34,assigneeId:14,authorId:7,title:'Проверить чистоту помещений',status:'done',priority:'normal',deadline:'2026-12-11T07:00',createdAt:'2026-12-10T20:00',category:'admin',comment:'',files:[]},
+  {id:35,assigneeId:14,authorId:7,title:'Помыть полы',status:'progress',priority:'normal',deadline:'2026-12-11T08:30',createdAt:'2026-12-10T20:00',category:'admin',comment:'',files:[]},
+  {id:36,assigneeId:15,authorId:8,title:'Отметить начало смены',status:'done',priority:'normal',deadline:'2026-12-11T07:15',createdAt:'2026-12-10T20:00',category:'production',comment:'',files:[]},
+  {id:37,assigneeId:15,authorId:8,title:'Выпечь 20 бородинских',status:'progress',priority:'high',deadline:'2026-12-11T11:00',createdAt:'2026-12-10T20:00',category:'production',comment:'',files:[]},
+  {id:38,assigneeId:16,authorId:7,title:'Отметить начало смены',status:'done',priority:'normal',deadline:'2026-12-11T08:15',createdAt:'2026-12-10T20:00',category:'sales',comment:'',files:[]},
+  {id:39,assigneeId:16,authorId:7,title:'Обслуживать покупателей',status:'progress',priority:'high',deadline:'2026-12-11T17:00',createdAt:'2026-12-10T20:00',category:'sales',comment:'',files:[]},
+  {id:40,assigneeId:17,authorId:8,title:'Отметить начало смены',status:'done',priority:'normal',deadline:'2026-12-11T06:45',createdAt:'2026-12-10T20:00',category:'production',comment:'',files:[]},
+  {id:41,assigneeId:17,authorId:8,title:'Помочь пекарям с формовкой',status:'progress',priority:'normal',deadline:'2026-12-11T12:00',createdAt:'2026-12-10T20:00',category:'production',comment:'',files:[]}
+];
+
+const REPORTS = [
+  {id:1,date:'2026-12-10',type:'Смена',author:'Петров Пётр Сергеевич',point:'Центральная',status:'accepted',summary:'Смена отработана. План продаж выполнен на 87%.',files:['shift_report.pdf']},
+  {id:2,date:'2026-12-10',type:'Производство',author:'Фёдорова Мария Ивановна',point:'Центральная',status:'accepted',summary:'Выпечено 342 изделия. Брак 2.3%.',files:['production.xlsx']},
+  {id:3,date:'2026-12-09',type:'Продажи',author:'Козлова Дарья Алексеевна',point:'Центральная',status:'sent',summary:'Выручка 28 400 руб. Средний чек 308 руб.',files:[]},
+  {id:4,date:'2026-12-09',type:'Склад',author:'Смирнов Николай Олегович',point:'Центральная',status:'accepted',summary:'Получено 4 поставки. Расхождений нет.',files:['inventory.pdf']},
+  {id:5,date:'2026-12-08',type:'Брак',author:'Фёдорова Мария Ивановна',point:'Центральная',status:'accepted',summary:'Списано 8 изделий.',files:['defect_photo.jpg']},
+  {id:6,date:'2026-12-08',type:'Смена',author:'Петров Пётр Сергеевич',point:'Центральная',status:'accepted',summary:'План выполнен на 94%.',files:[]},
+  {id:7,date:'2026-12-07',type:'Производство',author:'Фёдорова Мария Ивановна',point:'Центральная',status:'accepted',summary:'Выпечено 410 изделий. Брак 1.8%.',files:[]},
+  {id:8,date:'2026-12-07',type:'Продажи',author:'Козлова Дарья Алексеевна',point:'Центральная',status:'accepted',summary:'Выручка 31 200 руб.',files:[]}
+];
+
+const AUDIT_LOG = [
+  {time:'2026-12-11 08:30',userId:7,action:'task_status',taskId:15,from:'pending',to:'done'},
+  {time:'2026-12-11 08:32',userId:7,action:'task_status',taskId:16,from:'pending',to:'done'},
+  {time:'2026-12-11 09:00',userId:10,action:'task_status',taskId:22,from:'pending',to:'done'},
+  {time:'2026-12-11 09:15',userId:12,action:'task_status',taskId:27,from:'pending',to:'done'},
+  {time:'2026-12-11 09:20',userId:12,action:'task_status',taskId:28,from:'pending',to:'done'},
+  {time:'2026-12-10 18:00',userId:1,action:'report_created',taskId:null,from:'',to:'Отчёт директора'},
+  {time:'2026-12-10 17:30',userId:2,action:'task_created',taskId:17,from:'',to:'Новая задача'}
+];
+
+const NOTIFS = [
+  {id:1,text:'Новая задача: Проверить качество продукции',time:'10 мин назад',unread:true,userId:3},
+  {id:2,text:'Дедлайн через 2 часа: Утвердить бюджет',time:'30 мин назад',unread:true,userId:1},
+  {id:3,text:'Отчёт принят руководителем',time:'1 ч назад',unread:true,userId:7},
+  {id:4,text:'Поставка муки задерживается',time:'2 ч назад',unread:false,userId:5},
+  {id:5,text:'Сотрудник отметил начало смены',time:'3 ч назад',unread:false,userId:10}
+];
+
+const DEMO_POINTS = [
+  {name:'Центральная',plan:100000,fact:87000,defects:1.8,tasksDone:9,tasksTotal:12},
+  {name:'Северная',plan:95000,fact:98000,defects:1.2,tasksDone:11,tasksTotal:11},
+  {name:'Заречная',plan:85000,fact:72000,defects:2.5,tasksDone:7,tasksTotal:10},
+  {name:'Парковая',plan:110000,fact:105000,defects:1.4,tasksDone:10,tasksTotal:11},
+  {name:'Южная',plan:90000,fact:74000,defects:3.2,tasksDone:6,tasksTotal:10},
+  {name:'Восточная',plan:95000,fact:92000,defects:1.5,tasksDone:10,tasksTotal:11}
+];
+
+const DEMO_PRODUCTS = [
+  {name:'Багет французский',revenue:185000,share:22.3,cum:22.3,cls:'A'},
+  {name:'Круассан классический',revenue:156000,share:18.8,cum:41.1,cls:'A'},
+  {name:'Бородинский хлеб',revenue:98000,share:11.8,cum:52.9,cls:'A'},
+  {name:'Булочка с корицей',revenue:87000,share:10.5,cum:63.4,cls:'B'},
+  {name:'Эклер ванильный',revenue:72000,share:8.7,cum:72.1,cls:'B'},
+  {name:'Торт Медовик',revenue:65000,share:7.8,cum:79.9,cls:'B'},
+  {name:'Чиабатта',revenue:54000,share:6.5,cum:86.4,cls:'B'},
+  {name:'Пирожное Картошка',revenue:48000,share:5.8,cum:92.2,cls:'C'},
+  {name:'Кекс лимонный',revenue:42000,share:5.1,cum:97.3,cls:'C'},
+  {name:'Слойка с вишней',revenue:22000,share:2.7,cum:100.0,cls:'C'}
+];
+
+const DEMO_PERIODS = {current:[820,910,870,950,1020,1180,730],previous:[780,860,820,900,980,1120,690]};
+
+const ALL_LEVELS = [13,12,11,10,9,8,7,6,5,4,'4k',3,2,1];
+const NAV_ITEMS = [
+  {id:'dashboard',label:'Дашборд',roles:ALL_LEVELS,section:'Основное'},
+  {id:'tasks',label:'Мои задачи',roles:ALL_LEVELS,section:'Основное'},
+  {id:'reports',label:'Отчёты',roles:ALL_LEVELS,section:'Основное'},
+  {id:'profile',label:'Профиль',roles:ALL_LEVELS,section:'Основное'},
+  {id:'schedule',label:'Мой график',roles:ALL_LEVELS,section:'Основное'},
+  {id:'notifications',label:'Уведомления',roles:ALL_LEVELS,section:'Основное'},
+  {id:'instructions',label:'Инструкции',roles:ALL_LEVELS,section:'Основное'},
+  {id:'analytics',label:'Аналитика',roles:[13,12,11,10,7,6],section:'Аналитика'},
+  {id:'staff',label:'Сотрудники',roles:[13,12,8,7],section:'Управление'},
+  {id:'calendar',label:'График смен',roles:[13,12,8,7,6],section:'Управление'},
+  {id:'audit',label:'Журнал действий',roles:[13,12,8],section:'Управление'},
+  {id:'rbac',label:'Управление ролями',roles:[13],section:'Управление'},
+  {id:'warehouse',label:'Склад',roles:[13,12,9,7,5],section:'Операции'},
+  {id:'production',label:'Производство',roles:[13,12,11,8,7,6,4,'4k'],section:'Операции'},
+  {id:'procurement',label:'Закупки',roles:[13,12,9],section:'Операции'}
+];
+
+let user = null;
+let page = 'dashboard';
+let CHARTS = {};
+let TASK_FILTER = {status:'all',priority:'all',search:''};
+let REPORT_FILTER = {type:'all',status:'all'};
+let REPORT_PAGE = 1;
+let REPORTS_PER_PAGE = 5;
+let nextTaskId = 100;
+let nextReportId = 100;
+
+function tasksFor(empId){return TASKS_V2.filter(t=>t.assigneeId===empId)}
+function empById(id){return EMP.find(e=>e.id===id)}
+function logAudit(action,taskId,from,to){
+  const now = new Date();
+  const t = now.toISOString().slice(0,16).replace('T',' ');
+  AUDIT_LOG.unshift({time:t,userId:user.id,action,taskId,from,to});
+}
+function isOverdue(task){
+  if(task.status==='done') return false;
+  return new Date(task.deadline) < new Date();
+}
+function fmtMoney(v){
+  if(v>=1000000) return (v/1000000).toFixed(1)+'M руб.';
+  if(v>=1000) return (v/1000).toFixed(0)+'K руб.';
+  return v+' руб.';
+}
+function fmtNum(v){return v.toString().replace(/\B(?=(\d{3})+(?!\d))/g,' ')}
+function statusLabel(s){return {pending:'Ожидает',progress:'В работе',done:'Выполнено',problem:'Проблема'}[s]||s}
+function priorityLabel(p){return {low:'Низкий',normal:'Обычный',high:'Высокий',critical:'Критический'}[p]||p}
+function heroClass(level){
+  const map = {13:'director',12:'regional',11:'tech',10:'accountant',9:'supplier',8:'hr',7:'manager',6:'production',5:'warehouse',4:'baker','4k':'pastry',3:'cashier',2:'kitchen',1:'cleaner'};
+  return map[level]||'manager';
+}
+function kpiTile(label,val,sub,cls){
+  return `<div class="kpi"><div class="kpi-label">${label}</div><div class="kpi-val ${cls||''}">${val}</div>${sub?`<div class="kpi-sub ${cls||''}">${sub}</div>`:''}</div>`;
+}
+
+function renderLogin(){
+  const groups = [
+    {title:'Топ-менеджмент сети',levels:[13,12,11,10]},
+    {title:'Административный персонал',levels:[9,8]},
+    {title:'Управление пекарней',levels:[7,6,5]},
+    {title:'Производственный персонал',levels:[4,'4k']},
+    {title:'Торговый и вспомогательный персонал',levels:[3,2,1]}
+  ];
+  document.getElementById('empList').innerHTML = groups.map(g=>{
+    const emps = EMP.filter(e=>g.levels.includes(e.level));
+    if(!emps.length) return '';
+    return `<div class="login-group">
+      <div class="login-group-head">${g.title}<span class="tag done" style="margin-left:auto">${emps.length} сотр.</span></div>
+      <div class="login-grid">
+        ${emps.map(e=>{
+          const ini = e.name.split(' ').slice(0,2).map(s=>s[0]).join('');
+          return `<div class="emp-card" onclick="login(${e.id})">
+            <div class="emp-av">${ini}</div>
+            <div class="emp-info">
+              <div class="emp-name">${e.name}</div>
+              <div class="emp-role">${e.role} • Level ${e.level}</div>
+              <span class="emp-pass">Ключ: ${e.pass}</span>
+            </div>
+            <button class="emp-go">Войти</button>
+          </div>`;
+        }).join('')}
+      </div>
+    </div>`;
+  }).join('');
+}
+
+function login(id){
+  const emp = EMP.find(e=>e.id===id);
+  if(!emp){alert('Сотрудник не найден');return;}
+  user = emp;
+  sessionStorage.setItem('user',JSON.stringify(emp));
+  showApp();
+}
+
+function logout(){
+  user = null;
+  sessionStorage.removeItem('user');
+  Object.values(CHARTS).forEach(c=>{try{c.destroy()}catch(e){}});
+  CHARTS = {};
+  document.getElementById('app').classList.remove('on');
+  document.getElementById('loginPage').style.display = 'flex';
+}
+
+function showApp(){
+  document.getElementById('loginPage').style.display = 'none';
+  document.getElementById('app').classList.add('on');
+  renderHeader();
+  renderSidebar();
+  renderNav();
+  page = 'dashboard';
+  renderPage();
+}
+
+function renderHeader(){
+  const ini = user.name.split(' ').slice(0,2).map(s=>s[0]).join('');
+  document.getElementById('hAv').textContent = ini;
+  document.getElementById('hName').textContent = user.name.split(' ').slice(0,2).join(' ');
+  document.getElementById('hRole').textContent = user.role;
+  const unread = NOTIFS.filter(n=>n.unread && (n.userId===user.id || [13,12,8].includes(user.level))).length;
+  document.getElementById('notifCount').textContent = unread;
+  document.getElementById('notifCount').style.display = unread>0?'block':'none';
+}
+
+function renderSidebar(){
+  const ini = user.name.split(' ').slice(0,2).map(s=>s[0]).join('');
+  document.getElementById('sAv').textContent = ini;
+  document.getElementById('sName').textContent = user.name;
+  document.getElementById('sRole').textContent = user.role;
+  document.getElementById('sLevel').textContent = 'Level '+user.level;
+}
+
+function renderNav(){
+  const items = NAV_ITEMS.filter(it=>it.roles.includes(user.level));
+  let html = '';
+  let lastSec = '';
+  items.forEach(it=>{
+    if(it.section!==lastSec){
+      html += `<div class="nav-section">${it.section}</div>`;
+      lastSec = it.section;
+    }
+    html += `<div class="nav-item ${page===it.id?'on':''}" onclick="go('${it.id}')">${it.label}</div>`;
+  });
+  document.getElementById('navMenu').innerHTML = html;
+}
+
+function go(p){
+  Object.values(CHARTS).forEach(c=>{try{c.destroy()}catch(e){}});
+  CHARTS = {};
+  page = p;
+  renderNav();
+  renderPage();
+  window.scrollTo(0,0);
+}
+
+function renderPage(){
+  const c = document.getElementById('pageContent');
+  const pages = {
+    dashboard:renderDashboard, tasks:renderTasks, schedule:renderSchedule,
+    reports:renderReports, notifications:renderNotifications,
+    instructions:renderInstructions, analytics:renderAnalytics, staff:renderStaff,
+    warehouse:renderWarehouse, production:renderProduction, audit:renderAudit,
+    profile:renderProfile, calendar:renderCalendar, rbac:renderRBAC, procurement:renderProcurement
+  };
+  const navItem = NAV_ITEMS.find(n=>n.id===page);
+  c.innerHTML = `<div class="breadcrumb"><a href="#" onclick="go('dashboard');return false">Главная</a> / ${navItem?.label||page}</div>` + (pages[page]||renderDashboard)();
+  if(page==='dashboard') setTimeout(initDashboardCharts,50);
+  if(page==='analytics') setTimeout(initAnalyticsCharts,50);
+}
+
+function doGlobalSearch(q){
+  const r = document.getElementById('searchResults');
+  if(!q||q.length<2){r.classList.remove('on');return;}
+  q = q.toLowerCase();
+  const results = [];
+  TASKS_V2.forEach(t=>{
+    if(t.title.toLowerCase().includes(q))
+      results.push({type:'Задача',title:t.title,sub:`${statusLabel(t.status)} • ${empById(t.assigneeId)?.name||''}`,action:`go('tasks')`});
+  });
+  EMP.forEach(e=>{
+    if(e.name.toLowerCase().includes(q)||e.role.toLowerCase().includes(q))
+      results.push({type:'Сотрудник',title:e.name,sub:`${e.role} • Level ${e.level}`,action:''});
+  });
+  REPORTS.forEach(rpt=>{
+    if(rpt.summary.toLowerCase().includes(q)||rpt.type.toLowerCase().includes(q))
+      results.push({type:'Отчёт',title:`${rpt.type} — ${rpt.date}`,sub:rpt.author,action:`go('reports')`});
+  });
+  r.innerHTML = results.length?results.slice(0,10).map(x=>`<div class="search-item" onclick="${x.action}"><b>[${x.type}]</b> ${x.title}<small>${x.sub}</small></div>`).join(''):'<div class="search-item">Ничего не найдено</div>';
+  r.classList.add('on');
+}
+
+function toggleNotif(e){
+  e.stopPropagation();
+  const d = document.getElementById('notifDrop');
+  d.classList.toggle('on');
+  if(d.classList.contains('on')){
+    const myNotifs = NOTIFS.filter(n=>n.userId===user.id || [13,12,8].includes(user.level));
+    document.getElementById('notifList').innerHTML = myNotifs.length?myNotifs.map(n=>`
+      <div class="notif-item ${n.unread?'unread':''}">
+        <b>${n.text}</b>
+        <small>${n.time}</small>
+      </div>
+    `).join(''):'<div class="empty">Нет уведомлений</div>';
+  }
+}
+function markAllRead(e){
+  e.stopPropagation();
+  NOTIFS.forEach(n=>n.unread=false);
+  renderHeader();
+  toggleNotif(e);
+}
+document.addEventListener('click',()=>{
+  document.getElementById('notifDrop').classList.remove('on');
+});
+
+function renderDashboard(){
+  const L = user.level;
+  const ini = user.name.split(' ').slice(0,2).map(s=>s[0]).join('');
+  const today = new Date().toLocaleDateString('ru-RU',{weekday:'long',day:'numeric',month:'long',year:'numeric'});
+  
+  let heroHtml = `
+    <div class="profile-hero ${heroClass(L)}">
+      <div class="profile-av">${ini}</div>
+      <div class="profile-info">
+        <div class="profile-name">Добро пожаловать, ${user.name.split(' ')[1]||user.name.split(' ')[0]}!</div>
+        <div class="profile-role">${user.role}</div>
+        <div class="profile-meta">
+          <span>Дата: ${today}</span>
+          <span>Level ${L}</span>
+        </div>
+      </div>
+    </div>
+  `;
+  
+  let content = '';
+  
+  if(L===13){
+    content = `
+      <div class="kpi-grid">
+        ${kpiTile('Выручка сети (мес)','14.8M руб.','цель 17M','pos')}
+        ${kpiTile('Прибыль','2.3M руб.','рент. 15.5%','pos')}
+        ${kpiTile('Расходы','12.5M руб.','сырьё 35%, ФОТ 25%','')}
+        ${kpiTile('Сотрудников','187','активных сегодня 156','')}
+        ${kpiTile('Средний чек','385 руб.','по сети','')}
+        ${kpiTile('MAPE прогноза','11.2%','цель = 15%','pos')}
+        ${kpiTile('Брак по сети','1.8%','норма = 2%','pos')}
+        ${kpiTile('Списания','4.1%','от произведённой','warn')}
+        ${kpiTile('Выручка/день','548K руб.','','')}
+        ${kpiTile('Чеков/день','1 680','','')}
+        ${kpiTile('Пустых полок','2','инцидентов за день','warn')}
+        ${kpiTile('Критических проблем','1','','neg')}
+      </div>
+      <div class="grid2">
+        <div class="card">
+          <div class="card-head"><div class="card-title">Динамика выручки сети</div><div class="card-sub">За последние 7 дней</div></div>
+          <div class="card-body"><div class="chart-box"><canvas id="chartRevenue"></canvas></div></div>
+        </div>
+        <div class="card">
+          <div class="card-head"><div class="card-title">Выполнение плана по точкам</div><div class="card-sub">План vs Факт</div></div>
+          <div class="card-body"><div class="chart-box"><canvas id="chartPoints"></canvas></div></div>
+        </div>
+      </div>
+      <div class="grid2">
+        <div class="card">
+          <div class="card-head"><div class="card-title">Карта сети</div><div class="card-sub">12 точек</div></div>
+          <div class="card-body">
+            ${DEMO_POINTS.map(p=>{
+              const pct = Math.round(p.fact/p.plan*100);
+              const status = pct>=95?'done':pct>=80?'progress':'problem';
+              return `<div style="display:flex;justify-content:space-between;align-items:center;padding:8px 0;border-bottom:1px solid var(--border)">
+                <div><b>${p.name}</b><div style="font-size:11px;color:var(--text-muted)">${fmtMoney(p.fact)} / ${fmtMoney(p.plan)}</div></div>
+                <span class="tag ${status}">${pct}%</span>
+              </div>`;
+            }).join('')}
+          </div>
+        </div>
+        <div class="card">
+          <div class="card-head"><div class="card-title">Критические проблемы</div></div>
+          <div class="card-body">
+            <div class="alert err">Южная пекарня: падение выручки на 18%. Требуется вмешательство.</div>
+            <div class="alert warn">Заречная: брак 3.2% — выше нормы.</div>
+            <div class="alert info">Задержка поставки муки от «ЗерноПром» — ожидается 12.12.</div>
+          </div>
+        </div>
+      </div>
+    `;
+  } else if(L===12){
+    content = `
+      <div class="kpi-grid">
+        ${kpiTile('Выручка/день','362K руб.','по 4 точкам','')}
+        ${kpiTile('Сотрудников','62','на 4 точках','')}
+        ${kpiTile('Средний чек','355 руб.','','')}
+        ${kpiTile('Выполнение плана','93.3%','','')}
+        ${kpiTile('Брак','1.7%','норма = 2%','pos')}
+        ${kpiTile('Списания','3.8%','','')}
+        ${kpiTile('Проблемные точки','1','','warn')}
+        ${kpiTile('Опозданий','2','за день','warn')}
+        ${kpiTile('Жалоб клиентов','3','за день','warn')}
+      </div>
+      <div class="card">
+        <div class="card-head"><div class="card-title">Мои 4 точки</div><div class="card-sub">Статус каждой</div></div>
+        <div class="card-body" style="padding:0">
+          <div class="tbl-wrap" style="border:none">
+            <table>
+              <thead><tr><th>Точка</th><th>План</th><th>Факт</th><th>%</th><th>Персонал</th><th>Брак</th><th>Статус</th></tr></thead>
+              <tbody>
+                ${[{n:'Центральная',p:100000,f:87000,s:18,d:1.8},{n:'Северная',p:95000,f:98000,s:15,d:1.2},{n:'Заречная',p:85000,f:72000,s:14,d:2.5},{n:'Парковая',p:110000,f:105000,s:15,d:1.4}].map(p=>{
+                  const pct = Math.round(p.f/p.p*100);
+                  const status = pct>=95?'done':pct>=80?'progress':'problem';
+                  return `<tr><td><b>${p.n}</b></td><td>${fmtMoney(p.p)}</td><td>${fmtMoney(p.f)}</td><td><b>${pct}%</b></td><td>${p.s}</td><td>${p.d}%</td><td><span class="tag ${status}">${pct>=95?'Норма':pct>=80?'Внимание':'Проблема'}</span></td></tr>`;
+                }).join('')}
+              </tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+      <div class="card">
+        <div class="card-head"><div class="card-title">Динамика выручки</div></div>
+        <div class="card-body"><div class="chart-box"><canvas id="chartRevenue"></canvas></div></div>
+      </div>
+    `;
+  } else if(L===11){
+    content = `
+      <div class="kpi-grid">
+        ${kpiTile('Каталог продукции','47','наименований','')}
+        ${kpiTile('Активных рецептур','47','','')}
+        ${kpiTile('Проверок/мес','24','','')}
+        ${kpiTile('Качество продукции','96.2%','цель 96%+','pos')}
+        ${kpiTile('Брак по сети','1.8%','норма = 2%','pos')}
+        ${kpiTile('Замечаний/нед','4','по рецептурам','')}
+        ${kpiTile('Просрочено тех. карт','1','','warn')}
+        ${kpiTile('Отклонений/день','5','от стандартов','')}
+        ${kpiTile('Новых изделий/мес','2','','pos')}
+      </div>
+      <div class="card">
+        <div class="card-head"><div class="card-title">Каталог продукции</div></div>
+        <div class="card-body" style="padding:0">
+          <div class="tbl-wrap" style="border:none">
+            <table>
+              <thead><tr><th>Наименование</th><th>Категория</th><th>Стандарт</th><th>Статус</th></tr></thead>
+              <tbody>
+                <tr><td>Багет французский</td><td>Хлеб</td><td>ГОСТ 33836-2016</td><td><span class="tag done">Актуально</span></td></tr>
+                <tr><td>Круассан классический</td><td>Выпечка</td><td>СТП-01</td><td><span class="tag progress">Обновляется</span></td></tr>
+                <tr><td>Торт «Медовик»</td><td>Десерты</td><td>СТП-12</td><td><span class="tag done">Актуально</span></td></tr>
+                <tr><td>Эклер ванильный</td><td>Десерты</td><td>СТП-14</td><td><span class="tag done">Актуально</span></td></tr>
+                <tr><td>Чиабатта</td><td>Хлеб</td><td>СТП-07</td><td><span class="tag done">Актуально</span></td></tr>
+              </tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+      <div class="card">
+        <div class="card-head"><div class="card-title">Структура брака</div></div>
+        <div class="card-body"><div class="chart-box"><canvas id="chartDefects"></canvas></div></div>
+      </div>
+    `;
+  } else if(L===10){
+    content = `
+      <div class="kpi-grid">
+        ${kpiTile('Выручка (мес)','14.8M руб.','','')}
+        ${kpiTile('Расходы','12.5M руб.','','')}
+        ${kpiTile('Прибыль','2.3M руб.','','pos')}
+        ${kpiTile('Платежей/день','42','','')}
+        ${kpiTile('ФОТ (мес)','3.7M руб.','','')}
+        ${kpiTile('Счетов поставщиков','18','активных','')}
+        ${kpiTile('Дебиторка','350K руб.','','')}
+        ${kpiTile('Кассовых разрывов','0','','pos')}
+        ${kpiTile('Выручка/день','548K руб.','','')}
+        ${kpiTile('Просрочено счетов','1','','warn')}
+        ${kpiTile('Несоответствий','2','в кассовых отчётах','warn')}
+      </div>
+      <div class="grid2">
+        <div class="card">
+          <div class="card-head"><div class="card-title">Структура расходов</div></div>
+          <div class="card-body"><div class="chart-box"><canvas id="chartExpenses"></canvas></div></div>
+        </div>
+        <div class="card">
+          <div class="card-head"><div class="card-title">Финансы по точкам</div></div>
+          <div class="card-body" style="padding:0">
+            <div class="tbl-wrap" style="border:none">
+              <table>
+                <thead><tr><th>Точка</th><th>Выручка</th><th>Расходы</th><th>Прибыль</th><th>Рент.</th></tr></thead>
+                <tbody>
+                  <tr><td>Центральная</td><td>1.8M руб.</td><td>1.4M руб.</td><td>400K руб.</td><td><span class="tag done">22%</span></td></tr>
+                  <tr><td>Северная</td><td>1.5M руб.</td><td>1.2M руб.</td><td>300K руб.</td><td><span class="tag done">20%</span></td></tr>
+                  <tr><td>Южная</td><td>950K руб.</td><td>980K руб.</td><td>-30K руб.</td><td><span class="tag problem">-3%</span></td></tr>
+                  <tr><td>Западная</td><td>2.1M руб.</td><td>1.6M руб.</td><td>500K руб.</td><td><span class="tag done">24%</span></td></tr>
+                </tbody>
+              </table>
+            </div>
+          </div>
+        </div>
+      </div>
+    `;
+  } else if(L===9){
+    content = `
+      <div class="kpi-grid">
+        ${kpiTile('Поставщиков','24','активных 18','')}
+        ${kpiTile('Позиций в каталоге','96','','')}
+        ${kpiTile('Активных заказов','19','','')}
+        ${kpiTile('Ожидают приёмки','5','сегодня','')}
+        ${kpiTile('Проблем с поставками','2','','warn')}
+        ${kpiTile('Закупок (мес)','9.8M руб.','','')}
+        ${kpiTile('Заявок/день','22','от точек','')}
+        ${kpiTile('Критичных остатков','3','менее 2 дней','warn')}
+        ${kpiTile('Опоздавших поставок','1','','warn')}
+        ${kpiTile('Экономия','4.2%','vs прошлый месяц','pos')}
+      </div>
+      <div class="card">
+        <div class="card-head"><div class="card-title">Активные поставки</div></div>
+        <div class="card-body" style="padding:0">
+          <div class="tbl-wrap" style="border:none">
+            <table>
+              <thead><tr><th>Поставщик</th><th>Продукт</th><th>Кол-во</th><th>Срок</th><th>Статус</th></tr></thead>
+              <tbody>
+                <tr><td>ЗерноПром</td><td>Мука в/с</td><td>2000 кг</td><td>12.12</td><td><span class="tag progress">В пути</span></td></tr>
+                <tr><td>Молочный дом</td><td>Масло сл.</td><td>300 кг</td><td>11.12</td><td><span class="tag done">Получено</span></td></tr>
+                <tr><td>СахарТорг</td><td>Сахар</td><td>500 кг</td><td>13.12</td><td><span class="tag pending">Ожидается</span></td></tr>
+                <tr><td>ЯйцоПлюс</td><td>Яйцо С1</td><td>5000 шт</td><td>11.12</td><td><span class="tag problem">Задержка</span></td></tr>
+              </tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+    `;
+  } else if(L===8){
+    content = `
+      <div class="kpi-grid">
+        ${kpiTile('Всего сотрудников','187','','')}
+        ${kpiTile('Активных сегодня','156','','')}
+        ${kpiTile('Просрочено задач','9','по сети','warn')}
+        ${kpiTile('Выполнено/день','312','','')}
+        ${kpiTile('Опозданий/день','6','','warn')}
+        ${kpiTile('Незакрытых смен','1','','warn')}
+        ${kpiTile('Выполнение задач','89%','по сети','')}
+        ${kpiTile('Просрочено отчётов','5','','warn')}
+        ${kpiTile('С просроченными задачами','12','сотрудников','')}
+        ${kpiTile('Текучесть/мес','5.2%','','')}
+      </div>
+      <div class="card">
+        <div class="card-head"><div class="card-title">Активность по отделам</div></div>
+        <div class="card-body" style="padding:0">
+          <div class="tbl-wrap" style="border:none">
+            <table>
+              <thead><tr><th>Отдел</th><th>Всего</th><th>Активных</th><th>Просрочено</th><th>Выполнение</th></tr></thead>
+              <tbody>
+                <tr><td>Производство</td><td>56</td><td>52</td><td>2</td><td><span class="tag done">92%</span></td></tr>
+                <tr><td>Торговый зал</td><td>42</td><td>39</td><td>3</td><td><span class="tag progress">88%</span></td></tr>
+                <tr><td>Управление</td><td>16</td><td>16</td><td>0</td><td><span class="tag done">98%</span></td></tr>
+                <tr><td>Склад</td><td>12</td><td>11</td><td>1</td><td><span class="tag progress">85%</span></td></tr>
+                <tr><td>Техперсонал</td><td>22</td><td>18</td><td>3</td><td><span class="tag problem">78%</span></td></tr>
+              </tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+    `;
+  } else if(L===7){
+    content = `
+      <div class="kpi-grid">
+        ${kpiTile('Выручка/день','87K руб.','план 100K','')}
+        ${kpiTile('Средний чек','320 руб.','','')}
+        ${kpiTile('Чеков/день','272','','')}
+        ${kpiTile('Сотрудников','18','в смене 12','')}
+        ${kpiTile('Ассортимент','38','позиций','')}
+        ${kpiTile('Брак','1.8%','норма = 2%','pos')}
+        ${kpiTile('Списания','3.9%','','')}
+        ${kpiTile('Выполнение плана','87%','','warn')}
+        ${kpiTile('Пустых полок','2','за день','warn')}
+        ${kpiTile('Жалоб клиентов','1','','warn')}
+        ${kpiTile('Активных задач','42','','')}
+        ${kpiTile('Опозданий','1','','warn')}
+      </div>
+      <div class="grid2">
+        <div class="card">
+          <div class="card-head"><div class="card-title">Производство</div></div>
+          <div class="card-body">
+            ${[{n:'Багеты',p:50,f:45,s:'progress'},{n:'Круассаны',p:50,f:28,s:'progress'},{n:'Торт Медовик',p:10,f:6,s:'progress'},{n:'Чиабатта',p:30,f:0,s:'pending'},{n:'Бородинский',p:20,f:20,s:'done'}].map(i=>`
+              <div style="margin-bottom:10px">
+                <div style="display:flex;justify-content:space-between;font-size:12px;margin-bottom:3px"><b>${i.n}</b><span>${i.f}/${i.p}</span></div>
+                <div class="progress-bar"><div class="progress-fill ${i.f/i.p>=0.9?'ok':i.f/i.p>=0.5?'warn':'err'}" style="width:${i.p?Math.round(i.f/i.p*100):0}%"></div></div>
+              </div>
+            `).join('')}
+          </div>
+        </div>
+        <div class="card">
+          <div class="card-head"><div class="card-title">Часы пик</div></div>
+          <div class="card-body">
+            ${[{h:'08:00-10:00',pct:35},{h:'13:00-15:00',pct:28},{h:'17:00-19:00',pct:22}].map(p=>`
+              <div style="margin-bottom:10px">
+                <div style="display:flex;justify-content:space-between;font-size:12px;margin-bottom:3px"><b>${p.h}</b><span>${p.pct}% выручки</span></div>
+                <div class="progress-bar"><div class="progress-fill" style="width:${p.pct*2}%"></div></div>
+              </div>
+            `).join('')}
+          </div>
+        </div>
+      </div>
+    `;
+  } else if(L===6){
+    content = `
+      <div class="kpi-grid">
+        ${kpiTile('План/день','450','изделий','')}
+        ${kpiTile('Факт/день','342','','')}
+        ${kpiTile('Брак','8 изд. (2.3%)','','neg')}
+        ${kpiTile('Сотрудников в цеху','9','','')}
+        ${kpiTile('Позиций в плане','22','','')}
+        ${kpiTile('Выполнение плана','76%','','warn')}
+        ${kpiTile('Изделий/час','48','','')}
+        ${kpiTile('Простоев','15 мин','за день','warn')}
+        ${kpiTile('Списаний сырья','1.2%','','')}
+      </div>
+      <div class="grid2">
+        <div class="card">
+          <div class="card-head"><div class="card-title">Производственный план</div></div>
+          <div class="card-body">
+            ${[{n:'Багет французский',p:50,f:45,e:'Орлов С.Д.',s:'progress'},{n:'Круассан',p:50,f:28,e:'Орлов С.Д.',s:'progress'},{n:'Торт Медовик',p:10,f:6,e:'Лебедева С.Ю.',s:'progress'},{n:'Бородинский',p:20,f:20,e:'Жуков В.Р.',s:'done'}].map(i=>`
+              <div style="margin-bottom:10px;padding:8px;background:var(--cream);border-radius:6px">
+                <div style="display:flex;justify-content:space-between;font-size:12px;margin-bottom:3px"><b>${i.n}</b><span>${i.e}</span></div>
+                <div style="display:flex;justify-content:space-between;font-size:11px;color:var(--text-muted);margin-bottom:3px"><span>План: ${i.p}</span><span>Факт: ${i.f}</span></div>
+                <div class="progress-bar"><div class="progress-fill ${i.f/i.p>=0.9?'ok':i.f/i.p>=0.5?'warn':'err'}" style="width:${Math.round(i.f/i.p*100)}%"></div></div>
+              </div>
+            `).join('')}
+          </div>
+        </div>
+        <div class="card">
+          <div class="card-head"><div class="card-title">Структура выпуска</div></div>
+          <div class="card-body"><div class="chart-box"><canvas id="chartStructure"></canvas></div></div>
+        </div>
+      </div>
+    `;
+  } else if(L===5){
+    content = `
+      <div class="kpi-grid">
+        ${kpiTile('Позиций на складе','48','','')}
+        ${kpiTile('Поступлений/день','4','','')}
+        ${kpiTile('Выдач/день','18','производству','')}
+        ${kpiTile('Складских заявок','7','активных','')}
+        ${kpiTile('К окончанию срока','3','менее 3 дней','warn')}
+        ${kpiTile('Не хватает','2','позиций','neg')}
+        ${kpiTile('Инвентаризаций/мес','3','','')}
+        ${kpiTile('Расхождений','0.8%','','pos')}
+        ${kpiTile('Брак поставок','0','за неделю','pos')}
+      </div>
+      <div class="card">
+        <div class="card-head"><div class="card-title">Критичные остатки</div></div>
+        <div class="card-body" style="padding:0">
+          <div class="tbl-wrap" style="border:none">
+            <table>
+              <thead><tr><th>Ингредиент</th><th>Остаток</th><th>Срок</th><th>Статус</th></tr></thead>
+              <tbody>
+                <tr><td>Мука в/с</td><td>450 кг</td><td>15.01.2027</td><td><span class="tag done">Норма</span></td></tr>
+                <tr><td>Масло сливочное</td><td>85 кг</td><td>22.11.2026</td><td><span class="tag done">Норма</span></td></tr>
+                <tr><td>Дрожжи свежие</td><td>8 кг</td><td>18.11.2026</td><td><span class="tag pending">Мало</span></td></tr>
+                <tr><td>Яйцо С1</td><td>250 шт</td><td>20.11.2026</td><td><span class="tag problem">К окончанию</span></td></tr>
+                <tr><td>Молоко</td><td>15 л</td><td>17.11.2026</td><td><span class="tag problem">Критично</span></td></tr>
+              </tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+    `;
+  } else if(L===4){
+    content = `
+      <div class="kpi-grid">
+        ${kpiTile('Смена','07:00–16:00','9 часов','')}
+        ${kpiTile('Изготовлено','73','изделия','')}
+        ${kpiTile('Выполнение плана','68%','из 108','warn')}
+        ${kpiTile('Брак','1','изделие','pos')}
+        ${kpiTile('Время на партию','28 мин','включая расстойку','')}
+        ${kpiTile('Задач в смену','8','','')}
+      </div>
+      <div class="card">
+        <div class="card-head"><div class="card-title">Производственный план на сегодня</div></div>
+        <div class="card-body">
+          ${[{n:'Багет французский',p:50,f:45,r:'Р-001',s:'progress'},{n:'Круассан классический',p:50,f:28,r:'Р-005',s:'progress'},{n:'Чиабатта',p:30,f:0,r:'Р-007',s:'pending'},{n:'Бородинский',p:20,f:20,r:'Р-003',s:'done'}].map(i=>`
+            <div style="margin-bottom:12px;padding:10px;background:var(--cream);border-radius:8px;border-left:3px solid ${i.s==='done'?'var(--success)':i.s==='progress'?'var(--info)':'var(--warn)'}">
+              <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:5px">
+                <b>${i.n}</b>
+                <span class="tag ${i.s}">${statusLabel(i.s)}</span>
+              </div>
+              <div style="font-size:11px;color:var(--text-muted);margin-bottom:5px">Рецептура: ${i.r} • План: ${i.p} • Готово: ${i.f}</div>
+              <div class="progress-bar"><div class="progress-fill ${i.f/i.p>=0.9?'ok':i.f/i.p>=0.5?'warn':'err'}" style="width:${i.p?Math.round(i.f/i.p*100):0}%"></div></div>
+            </div>
+          `).join('')}
+        </div>
+      </div>
+      <div class="card">
+        <div class="card-head"><div class="card-title">Этапы работы</div></div>
+        <div class="card-body">
+          ${['Подготовить рабочее место','Проверить ингредиенты','Подготовить тесто','Сформировать изделия','Расстойка','Выпечка','Проверить качество','Убрать рабочее место'].map((s,i)=>`
+            <div style="display:flex;gap:10px;padding:6px 0;border-bottom:1px solid var(--border);font-size:12px;align-items:center">
+              <span class="duty-num">${i+1}</span>
+              <span>${s}</span>
+            </div>
+          `).join('')}
+        </div>
+      </div>
+    `;
+  } else if(L==='4k'){
+    content = `
+      <div class="kpi-grid">
+        ${kpiTile('Смена','08:00–17:00','9 часов','')}
+        ${kpiTile('Десертов','24','изделия','')}
+        ${kpiTile('Тортов сложных','6','','')}
+        ${kpiTile('Брак','0','','pos')}
+        ${kpiTile('Заказов','3','в работе','')}
+        ${kpiTile('Задач','7','','')}
+      </div>
+      <div class="card">
+        <div class="card-head"><div class="card-title">Заказы на сегодня</div></div>
+        <div class="card-body">
+          ${[{n:'Торт «Медовик»',p:10,f:6,d:'15:00',s:'progress'},{n:'Эклер ванильный',p:20,f:8,d:'16:00',s:'progress'},{n:'Пирожное «Картошка»',p:15,f:10,d:'14:00',s:'done'},{n:'Чизкейк Нью-Йорк',p:5,f:0,d:'17:00',s:'pending'}].map(i=>`
+            <div style="margin-bottom:10px;padding:10px;background:var(--cream);border-radius:8px">
+              <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:5px">
+                <b>${i.n}</b>
+                <span class="tag ${i.s}">${statusLabel(i.s)}</span>
+              </div>
+              <div style="font-size:11px;color:var(--text-muted);margin-bottom:5px">План: ${i.p} • Готово: ${i.f} • Дедлайн: ${i.d}</div>
+              <div class="progress-bar"><div class="progress-fill ${i.f/i.p>=0.9?'ok':i.f/i.p>=0.5?'warn':'err'}" style="width:${Math.round(i.f/i.p*100)}%"></div></div>
+            </div>
+          `).join('')}
+        </div>
+      </div>
+    `;
+  } else if(L===3){
+    content = `
+      <div class="kpi-grid">
+        ${kpiTile('Смена','08:00–17:00','9 часов','')}
+        ${kpiTile('Выручка','28.4K руб.','за смену','')}
+        ${kpiTile('Чеков','92','','')}
+        ${kpiTile('Средний чек','308 руб.','','')}
+        ${kpiTile('Позиций на витрине','34','','')}
+        ${kpiTile('Выполнение плана','81%','','warn')}
+        ${kpiTile('Пустых полок','1','','warn')}
+        ${kpiTile('Возвратов','1','','warn')}
+        ${kpiTile('Апсейл','18%','от чеков','pos')}
+      </div>
+      <div class="grid2">
+        <div class="card">
+          <div class="card-head"><div class="card-title">Витрина</div></div>
+          <div class="card-body">
+            ${[{n:'Багеты',q:12,p:120,s:'ok'},{n:'Круассаны',q:8,p:150,s:'ok'},{n:'Булочки с корицей',q:3,p:130,s:'low'},{n:'Эклеры',q:12,p:180,s:'ok'}].map(i=>`
+              <div style="display:flex;justify-content:space-between;align-items:center;padding:8px 0;border-bottom:1px solid var(--border)">
+                <div><b>${i.n}</b><div style="font-size:11px;color:var(--text-muted)">${i.p} руб.</div></div>
+                <div style="text-align:right"><b>${i.q} шт</b><div><span class="tag ${i.s==='ok'?'done':'problem'}">${i.s==='ok'?'Норма':'Мало'}</span></div></div>
+              </div>
+            `).join('')}
+          </div>
+        </div>
+        <div class="card">
+          <div class="card-head"><div class="card-title">Продажи по категориям</div></div>
+          <div class="card-body"><div class="chart-box"><canvas id="chartSales"></canvas></div></div>
+        </div>
+      </div>
+    `;
+  } else if(L===2){
+    content = `
+      <div class="kpi-grid">
+        ${kpiTile('Смена','06:30–15:30','9 часов','')}
+        ${kpiTile('Задач','5','в смену','')}
+        ${kpiTile('Выполнено','2','','')}
+        ${kpiTile('Помощь пекарям','65%','времени','')}
+        ${kpiTile('Подготовка','25%','времени','')}
+        ${kpiTile('Уборка','10%','времени','')}
+      </div>
+      <div class="card">
+        <div class="card-head"><div class="card-title">Задачи на смену</div></div>
+        <div class="card-body">
+          ${['Отметить начало смены','Подготовить рабочее место','Взвесить продукты','Помочь пекарям с формовкой','Помыть инвентарь'].map((t,i)=>`
+            <div style="display:flex;gap:10px;padding:8px 0;border-bottom:1px solid var(--border);align-items:center">
+              <div class="task-dot ${i<2?'done':i===2?'progress':'pending'}"></div>
+              <span style="flex:1;font-size:12px">${t}</span>
+              <span class="tag ${i<2?'done':i===2?'progress':'pending'}">${i<2?'Выполнено':i===2?'В работе':'Ожидает'}</span>
+            </div>
+          `).join('')}
+        </div>
+      </div>
+    `;
+  } else if(L===1){
+    content = `
+      <div class="kpi-grid">
+        ${kpiTile('Смена','06:00–15:00','9 часов','')}
+        ${kpiTile('Площадь','320 м²','','')}
+        ${kpiTile('Задач','8','в смену','')}
+        ${kpiTile('Выполнено','3','','')}
+        ${kpiTile('Чистота','92%','','')}
+        ${kpiTile('Замечаний','0','','pos')}
+        ${kpiTile('Помещений','6','','')}
+      </div>
+      <div class="card">
+        <div class="card-head"><div class="card-title">График уборки</div></div>
+        <div class="card-body" style="padding:0">
+          <div class="tbl-wrap" style="border:none">
+            <table>
+              <thead><tr><th>Время</th><th>Зона</th><th>Тип</th><th>Статус</th></tr></thead>
+              <tbody>
+                <tr><td>06:00-07:00</td><td>Производственный цех</td><td>Влажная уборка</td><td><span class="tag done">Выполнено</span></td></tr>
+                <tr><td>08:00-08:30</td><td>Торговый зал</td><td>Поддерживающая</td><td><span class="tag done">Выполнено</span></td></tr>
+                <tr><td>12:00-12:30</td><td>Торговый зал</td><td>Поддерживающая</td><td><span class="tag progress">В работе</span></td></tr>
+                <tr><td>14:00-14:45</td><td>Санузлы</td><td>Генеральная</td><td><span class="tag pending">Ожидает</span></td></tr>
+                <tr><td>15:00-15:30</td><td>Все помещения</td><td>Заключительная</td><td><span class="tag pending">Ожидает</span></td></tr>
+              </tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+    `;
+  }
+  
+  return heroHtml + content;
+}
+
+function initDashboardCharts(){
+  const L = user.level;
+  const colors = {primary:'#8B5A3C',primaryLight:'#D4A574',success:'#6B8E5A',warn:'#D4A574',err:'#C0392B',info:'#5B8FA8',muted:'#A68B73'};
+  
+  const ctx1 = document.getElementById('chartRevenue');
+  if(ctx1){
+    const weekly = L===13?[{d:'Пн',v:820000},{d:'Вт',v:910000},{d:'Ср',v:870000},{d:'Чт',v:950000},{d:'Пт',v:1020000},{d:'Сб',v:1180000},{d:'Вс',v:730000}]:[{d:'Пн',v:260000},{d:'Вт',v:285000},{d:'Ср',v:270000},{d:'Чт',v:295000},{d:'Пт',v:310000},{d:'Сб',v:345000},{d:'Вс',v:215000}];
+    CHARTS.revenue = new Chart(ctx1,{
+      type:'line',
+      data:{labels:weekly.map(x=>x.d),datasets:[{label:'Выручка',data:weekly.map(x=>x.v),borderColor:colors.primary,backgroundColor:'rgba(139,90,60,0.1)',fill:true,tension:0.3,borderWidth:2,pointRadius:3}]},
+      options:{responsive:true,maintainAspectRatio:false,plugins:{legend:{display:false}},scales:{y:{beginAtZero:true,ticks:{callback:v=>fmtMoney(v)}}}}
+    });
+  }
+  
+  const ctx2 = document.getElementById('chartPoints');
+  if(ctx2){
+    CHARTS.points = new Chart(ctx2,{
+      type:'bar',
+      data:{labels:DEMO_POINTS.map(p=>p.name),datasets:[{label:'План',data:DEMO_POINTS.map(p=>p.plan),backgroundColor:'#E8C89A',borderColor:'#8B5A3C',borderWidth:1},{label:'Факт',data:DEMO_POINTS.map(p=>p.fact),backgroundColor:'#8B5A3C'}]},
+      options:{responsive:true,maintainAspectRatio:false,plugins:{legend:{position:'bottom'}},scales:{y:{beginAtZero:true,ticks:{callback:v=>fmtMoney(v)}}}}
+    });
+  }
+  
+  const ctx3 = document.getElementById('chartDefects');
+  if(ctx3){
+    CHARTS.defects = new Chart(ctx3,{
+      type:'doughnut',
+      data:{labels:['Тесто','Выпечка','Оформление','Прочее'],datasets:[{data:[45,32,18,5],backgroundColor:[colors.err,'#D4A574',colors.primary,colors.muted]}]},
+      options:{responsive:true,maintainAspectRatio:false,plugins:{legend:{position:'bottom'}}}
+    });
+  }
+  
+  const ctx4 = document.getElementById('chartExpenses');
+  if(ctx4){
+    CHARTS.expenses = new Chart(ctx4,{
+      type:'doughnut',
+      data:{labels:['Сырьё','ФОТ','Аренда','Логистика','Коммунальные','Маркетинг','Прочее'],datasets:[{data:[35,25,15,8,5,4,8],backgroundColor:[colors.primary,colors.primaryLight,colors.warn,colors.info,colors.success,colors.err,colors.muted]}]},
+      options:{responsive:true,maintainAspectRatio:false,plugins:{legend:{position:'bottom'}}}
+    });
+  }
+  
+  const ctx5 = document.getElementById('chartStructure');
+  if(ctx5){
+    CHARTS.structure = new Chart(ctx5,{
+      type:'doughnut',
+      data:{labels:['Хлеб','Сдоба','Десерты','Прочее'],datasets:[{data:[45,30,18,7],backgroundColor:[colors.primary,colors.primaryLight,colors.warn,colors.muted]}]},
+      options:{responsive:true,maintainAspectRatio:false,plugins:{legend:{position:'bottom'}}}
+    });
+  }
+  
+  const ctx6 = document.getElementById('chartSales');
+  if(ctx6){
+    CHARTS.sales = new Chart(ctx6,{
+      type:'bar',
+      data:{labels:['Хлеб','Выпечка','Десерты','Напитки'],datasets:[{label:'%',data:[38,28,18,16],backgroundColor:[colors.primary,colors.primaryLight,colors.warn,colors.info]}]},
+      options:{responsive:true,maintainAspectRatio:false,indexAxis:'y',plugins:{legend:{display:false}}}
+    });
+  }
+}
+
+function renderTasks(){
+  const myTasks = tasksFor(user.id);
+  const canCreate = user.level>=6;
+  let filtered = myTasks;
+  if(TASK_FILTER.status!=='all') filtered = filtered.filter(t=>t.status===TASK_FILTER.status);
+  if(TASK_FILTER.priority!=='all') filtered = filtered.filter(t=>t.priority===TASK_FILTER.priority);
+  if(TASK_FILTER.search) filtered = filtered.filter(t=>t.title.toLowerCase().includes(TASK_FILTER.search.toLowerCase()));
+
+  return `
+    <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px">
+      <div>
+        <div class="page-title">Мои задачи</div>
+        <div class="page-sub">Всего: ${myTasks.length} • Отфильтровано: ${filtered.length}</div>
+      </div>
+      ${canCreate?`<button class="btn btn-primary" onclick="openTaskModal()">+ Новая задача</button>`:''}
+    </div>
+    <div class="toolbar">
+      <input type="text" placeholder="Поиск..." value="${TASK_FILTER.search}" oninput="TASK_FILTER.search=this.value;renderPage()" style="min-width:200px">
+      <div class="chip-group">
+        <span class="chip ${TASK_FILTER.status==='all'?'on':''}" onclick="TASK_FILTER.status='all';renderPage()">Все</span>
+        <span class="chip ${TASK_FILTER.status==='pending'?'on':''}" onclick="TASK_FILTER.status='pending';renderPage()">Ожидают</span>
+        <span class="chip ${TASK_FILTER.status==='progress'?'on':''}" onclick="TASK_FILTER.status='progress';renderPage()">В работе</span>
+        <span class="chip ${TASK_FILTER.status==='done'?'on':''}" onclick="TASK_FILTER.status='done';renderPage()">Выполнено</span>
+        <span class="chip ${TASK_FILTER.status==='problem'?'on':''}" onclick="TASK_FILTER.status='problem';renderPage()">Проблема</span>
+      </div>
+      <select onchange="TASK_FILTER.priority=this.value;renderPage()">
+        <option value="all" ${TASK_FILTER.priority==='all'?'selected':''}>Все приоритеты</option>
+        <option value="low" ${TASK_FILTER.priority==='low'?'selected':''}>Низкий</option>
+        <option value="normal" ${TASK_FILTER.priority==='normal'?'selected':''}>Обычный</option>
+        <option value="high" ${TASK_FILTER.priority==='high'?'selected':''}>Высокий</option>
+        <option value="critical" ${TASK_FILTER.priority==='critical'?'selected':''}>Критический</option>
+      </select>
+    </div>
+    <div class="card">
+      <div class="card-body">
+        ${filtered.length===0?'<div class="empty">Задач не найдено</div>':`
+          <div class="task-list">
+            ${filtered.map(t=>{
+              const author = empById(t.authorId);
+              const overdue = isOverdue(t);
+              return `<div class="task ${overdue?'overdue':''}">
+                <div class="task-dot ${t.status}"></div>
+                <div class="task-body">
+                  <div class="task-title">${t.title}</div>
+                  <div class="task-meta">
+                    От: ${author?author.name:'—'} • Срок: ${t.deadline.replace('T',' ')}
+                    ${t.comment?`<br>Комментарий: ${t.comment}`:''}
+                    ${t.files&&t.files.length?`<br>Файлов: ${t.files.length}`:''}
+                    ${overdue?'<br><span style="color:var(--err);font-weight:600">Просрочена</span>':''}
+                  </div>
+                </div>
+                <div class="task-actions">
+                  <span class="tag ${t.priority}">${priorityLabel(t.priority)}</span>
+                  <span class="tag ${t.status}">${statusLabel(t.status)}</span>
+                  ${t.status!=='done'?`<button class="btn btn-sm btn-success" onclick="markDone(${t.id})">Выполнено</button>`:''}
+                  ${t.status!=='progress'&&t.status!=='done'?`<button class="btn btn-sm" onclick="markProg(${t.id})">В работу</button>`:''}
+                  ${t.status!=='problem'?`<button class="btn btn-sm" style="color:var(--err)" onclick="markProblem(${t.id})">Проблема</button>`:''}
+                </div>
+              </div>`;
+            }).join('')}
+          </div>
+        `}
+      </div>
+    </div>
+  `;
+}
+
+function openTaskModal(){
+  const subordinates = EMP.filter(e=>{
+    if(user.level>=8) return true;
+    if(user.level===7) return [1,2,3,4,'4k',5,6,8,9,10,11,12,13,14,15,16,17].includes(e.level) && e.id!==user.id;
+    if(user.level===6) return [1,2,4,'4k'].includes(e.level) && e.id!==user.id;
+    return false;
+  });
+  openModal(`
+    <div class="modal-head"><div class="modal-title">Новая задача</div><button class="modal-close" onclick="closeModal()">x</button></div>
+    <div class="modal-body">
+      <div class="form-grp"><label>Название</label><input type="text" id="tTitle" required></div>
+      <div class="form-grp"><label>Описание</label><textarea id="tDesc" rows="2"></textarea></div>
+      <div class="form-row">
+        <div class="form-grp"><label>Исполнитель</label>
+          <select id="tAssignee">${subordinates.map(e=>`<option value="${e.id}">${e.name} (${e.role})</option>`).join('')}</select>
+        </div>
+        <div class="form-grp"><label>Приоритет</label>
+          <select id="tPriority">
+            <option value="low">Низкий</option>
+            <option value="normal" selected>Обычный</option>
+            <option value="high">Высокий</option>
+            <option value="critical">Критический</option>
+          </select>
+        </div>
+      </div>
+      <div class="form-row">
+        <div class="form-grp"><label>Дедлайн</label><input type="datetime-local" id="tDeadline" required></div>
+        <div class="form-grp"><label>Категория</label>
+          <select id="tCategory">
+            <option value="production">Производство</option>
+            <option value="sales">Продажи</option>
+            <option value="quality">Качество</option>
+            <option value="warehouse">Склад</option>
+            <option value="admin">Администрирование</option>
+          </select>
+        </div>
+      </div>
+      <div class="form-grp"><label>Прикрепить файлы</label><input type="file" id="tFiles" multiple style="font-size:12px"></div>
+    </div>
+    <div class="modal-foot">
+      <button class="btn" onclick="closeModal()">Отмена</button>
+      <button class="btn btn-primary" onclick="createTask()">Создать</button>
+    </div>
+  `);
+}
+
+function createTask(){
+  const title = document.getElementById('tTitle').value.trim();
+  const desc = document.getElementById('tDesc').value.trim();
+  const assigneeId = parseInt(document.getElementById('tAssignee').value);
+  const priority = document.getElementById('tPriority').value;
+  const deadline = document.getElementById('tDeadline').value;
+  const category = document.getElementById('tCategory').value;
+  const files = Array.from(document.getElementById('tFiles').files).map(f=>f.name);
+  if(!title||!deadline){toast('Заполните название и дедлайн');return;}
+  TASKS_V2.push({id:nextTaskId++,assigneeId,authorId:user.id,title:title+(desc?' — '+desc:''),status:'pending',priority,deadline,createdAt:new Date().toISOString().slice(0,16),category,comment:'',files});
+  logAudit('task_created',nextTaskId-1,'',title);
+  closeModal();
+  renderPage();
+  toast('Задача создана');
+}
+
+function markDone(id){
+  const t = TASKS_V2.find(x=>x.id===id);
+  if(!t) return;
+  const from = t.status;
+  t.status='done';
+  logAudit('task_status',id,from,'done');
+  renderPage();
+  toast('Задача выполнена');
+}
+function markProg(id){
+  const t = TASKS_V2.find(x=>x.id===id);
+  if(!t) return;
+  const from = t.status;
+  t.status='progress';
+  logAudit('task_status',id,from,'progress');
+  renderPage();
+  toast('Статус обновлён');
+}
+function markProblem(id){
+  openModal(`
+    <div class="modal-head"><div class="modal-title">Сообщить о проблеме</div><button class="modal-close" onclick="closeModal()">x</button></div>
+    <div class="modal-body">
+      <div class="form-grp"><label>Опишите проблему</label><textarea id="pText" rows="4" placeholder="Укажите причину..."></textarea></div>
+      <div class="form-grp"><label>Прикрепить файлы</label><input type="file" id="pFiles" multiple style="font-size:12px"></div>
+    </div>
+    <div class="modal-foot">
+      <button class="btn" onclick="closeModal()">Отмена</button>
+      <button class="btn btn-primary" onclick="confirmProblem(${id})">Отправить</button>
+    </div>
+  `);
+}
+function confirmProblem(id){
+  const t = TASKS_V2.find(x=>x.id===id);
+  const text = document.getElementById('pText').value.trim();
+  const files = Array.from(document.getElementById('pFiles').files).map(f=>f.name);
+  if(!text){toast('Укажите причину');return;}
+  const from = t.status;
+  t.status='problem';
+  t.comment='Проблема: '+text;
+  if(!t.files) t.files = [];
+  t.files.push(...files);
+  logAudit('task_status',id,from,'problem');
+  closeModal();
+  renderPage();
+  toast('Информация отправлена');
+}
+
+function renderReports(){
+  let filtered = [...REPORTS];
+  if(REPORT_FILTER.type!=='all') filtered = filtered.filter(r=>r.type===REPORT_FILTER.type);
+  if(REPORT_FILTER.status!=='all') filtered = filtered.filter(r=>r.status===REPORT_FILTER.status);
+  const total = filtered.length;
+  const pages = Math.ceil(total/REPORTS_PER_PAGE)||1;
+  if(REPORT_PAGE>pages) REPORT_PAGE = pages;
+  const start = (REPORT_PAGE-1)*REPORTS_PER_PAGE;
+  const pageItems = filtered.slice(start,start+REPORTS_PER_PAGE);
+
+  return `
+    <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px">
+      <div>
+        <div class="page-title">Отчёты</div>
+        <div class="page-sub">Всего: ${total}</div>
+      </div>
+      <div style="display:flex;gap:6px">
+        <button class="btn" onclick="exportReportsCSV()">Экспорт CSV</button>
+        <button class="btn btn-primary" onclick="openReportModal()">+ Создать отчёт</button>
+      </div>
+    </div>
+    <div class="toolbar">
+      <select onchange="REPORT_FILTER.type=this.value;REPORT_PAGE=1;renderPage()">
+        <option value="all" ${REPORT_FILTER.type==='all'?'selected':''}>Все типы</option>
+        <option value="Смена" ${REPORT_FILTER.type==='Смена'?'selected':''}>Смена</option>
+        <option value="Производство" ${REPORT_FILTER.type==='Производство'?'selected':''}>Производство</option>
+        <option value="Продажи" ${REPORT_FILTER.type==='Продажи'?'selected':''}>Продажи</option>
+        <option value="Брак" ${REPORT_FILTER.type==='Брак'?'selected':''}>Брак</option>
+        <option value="Склад" ${REPORT_FILTER.type==='Склад'?'selected':''}>Склад</option>
+      </select>
+      <select onchange="REPORT_FILTER.status=this.value;REPORT_PAGE=1;renderPage()">
+        <option value="all" ${REPORT_FILTER.status==='all'?'selected':''}>Все статусы</option>
+        <option value="draft" ${REPORT_FILTER.status==='draft'?'selected':''}>Черновик</option>
+        <option value="sent" ${REPORT_FILTER.status==='sent'?'selected':''}>Отправлен</option>
+        <option value="accepted" ${REPORT_FILTER.status==='accepted'?'selected':''}>Принят</option>
+        <option value="rejected" ${REPORT_FILTER.status==='rejected'?'selected':''}>Отклонён</option>
+      </select>
+    </div>
+    <div class="card">
+      <div class="card-body" style="padding:0">
+        ${pageItems.length===0?'<div class="empty">Отчётов не найдено</div>':`
+          <div class="tbl-wrap" style="border:none">
+            <table>
+              <thead><tr><th>Дата</th><th>Тип</th><th>Автор</th><th>Точка</th><th>Файлы</th><th>Статус</th><th>Действия</th></tr></thead>
+              <tbody>
+                ${pageItems.map(r=>`
+                  <tr>
+                    <td>${r.date}</td>
+                    <td>${r.type}</td>
+                    <td>${r.author}</td>
+                    <td>${r.point}</td>
+                    <td>${r.files&&r.files.length?'Файлов: '+r.files.length:'—'}</td>
+                    <td><span class="tag ${r.status}">${{draft:'Черновик',sent:'Отправлен',accepted:'Принят',rejected:'Отклонён'}[r.status]}</span></td>
+                    <td><button class="btn btn-sm" onclick="viewReport(${r.id})">Просмотр</button></td>
+                  </tr>
+                `).join('')}
+              </tbody>
+            </table>
+          </div>
+          <div class="pagination">
+            <button ${REPORT_PAGE===1?'disabled':''} onclick="REPORT_PAGE--;renderPage()">‹</button>
+            ${Array.from({length:pages},(_,i)=>i+1).map(p=>`<button class="${p===REPORT_PAGE?'on':''}" onclick="REPORT_PAGE=${p};renderPage()">${p}</button>`).join('')}
+            <button ${REPORT_PAGE===pages?'disabled':''} onclick="REPORT_PAGE++;renderPage()">›</button>
+            <span class="pagination-info">Стр. ${REPORT_PAGE} из ${pages}</span>
+          </div>
+        `}
+      </div>
+    </div>
+  `;
+}
+
+function openReportModal(){
+  openModal(`
+    <div class="modal-head"><div class="modal-title">Новый отчёт</div><button class="modal-close" onclick="closeModal()">x</button></div>
+    <div class="modal-body">
+      <div class="form-row">
+        <div class="form-grp"><label>Тип</label>
+          <select id="rType"><option>Смена</option><option>Производство</option><option>Продажи</option><option>Брак</option><option>Склад</option></select>
+        </div>
+        <div class="form-grp"><label>Дата</label><input type="date" id="rDate" value="${new Date().toISOString().slice(0,10)}"></div>
+      </div>
+      <div class="form-grp"><label>Точка</label><input type="text" id="rPoint" value="Центральная"></div>
+      <div class="form-grp"><label>Содержание</label><textarea id="rSummary" rows="4" placeholder="Опишите результаты..."></textarea></div>
+      <div class="form-grp"><label>Прикрепить файлы</label><input type="file" id="rFiles" multiple style="font-size:12px"></div>
+    </div>
+    <div class="modal-foot">
+      <button class="btn" onclick="closeModal()">Отмена</button>
+      <button class="btn btn-primary" onclick="createReport()">Отправить</button>
+    </div>
+  `);
+}
+
+function createReport(){
+  const type = document.getElementById('rType').value;
+  const date = document.getElementById('rDate').value;
+  const point = document.getElementById('rPoint').value;
+  const summary = document.getElementById('rSummary').value.trim();
+  const files = Array.from(document.getElementById('rFiles').files).map(f=>f.name);
+  if(!summary){toast('Заполните содержание');return;}
+  REPORTS.unshift({id:nextReportId++,date,type,author:user.name,point,status:'sent',summary,files});
+  logAudit('report_created',null,'',type);
+  closeModal();
+  renderPage();
+  toast('Отчёт отправлен');
+}
+
+function viewReport(id){
+  const r = REPORTS.find(x=>x.id===id);
+  if(!r) return;
+  openModal(`
+    <div class="modal-head"><div class="modal-title">Отчёт #${r.id}</div><button class="modal-close" onclick="closeModal()">x</button></div>
+    <div class="modal-body">
+      <div style="background:var(--cream);padding:12px;border-radius:6px;margin-bottom:12px;font-size:12px">
+        <div><b>Дата:</b> ${r.date}</div>
+        <div><b>Тип:</b> ${r.type}</div>
+        <div><b>Автор:</b> ${r.author}</div>
+        <div><b>Точка:</b> ${r.point}</div>
+        <div style="margin-top:4px"><span class="tag ${r.status}">${{draft:'Черновик',sent:'Отправлен',accepted:'Принят',rejected:'Отклонён'}[r.status]}</span></div>
+      </div>
+      <div style="font-size:13px;line-height:1.6;margin-bottom:12px">${r.summary}</div>
+      ${r.files&&r.files.length?`<div><b>Файлы:</b><div class="file-list">${r.files.map(f=>`<div class="file-item">Файл: ${f}</div>`).join('')}</div></div>`:''}
+    </div>
+    <div class="modal-foot"><button class="btn" onclick="closeModal()">Закрыть</button></div>
+  `);
+}
+
+function exportReportsCSV(){
+  const headers = ['Дата','Тип','Автор','Точка','Статус','Содержание'];
+  const rows = REPORTS.map(r=>[r.date,r.type,r.author,r.point,r.status,r.summary.replace(/;/g,',')]);
+  const csv = [headers.join(';'),...rows.map(r=>r.join(';'))].join('\n');
+  const blob = new Blob(['\uFEFF'+csv],{type:'text/csv;charset=utf-8'});
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement('a');
+  a.href = url; a.download = 'reports_'+new Date().toISOString().slice(0,10)+'.csv';
+  a.click();
+  URL.revokeObjectURL(url);
+  toast('CSV экспортирован');
+}
+
+function renderAnalytics(){
+  return `
+    <div class="page-title">Аналитика</div>
+    <div class="page-sub">Сравнение показателей, ABC-анализ, динамика</div>
+    <div class="card">
+      <div class="card-head"><div class="card-title">Показатели по точкам</div></div>
+      <div class="card-body" style="padding:0">
+        <div class="tbl-wrap" style="border:none">
+          <table>
+            <thead><tr><th>Точка</th><th>План</th><th>Факт</th><th>%</th><th>Брак</th><th>Задач</th><th>Статус</th></tr></thead>
+            <tbody>
+              ${DEMO_POINTS.map(p=>{
+                const pct = Math.round(p.fact/p.plan*100);
+                const status = pct>=95?'done':pct>=80?'progress':'problem';
+                return `<tr>
+                  <td><b>${p.name}</b></td>
+                  <td>${fmtMoney(p.plan)}</td>
+                  <td>${fmtMoney(p.fact)}</td>
+                  <td><b>${pct}%</b></td>
+                  <td>${p.defects}%</td>
+                  <td>${p.tasksDone}/${p.tasksTotal}</td>
+                  <td><span class="tag ${status}">${pct>=95?'Отлично':pct>=80?'Норма':'Низко'}</span></td>
+                </tr>`;
+              }).join('')}
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+    <div class="grid2">
+      <div class="card">
+        <div class="card-head"><div class="card-title">Сравнение периодов</div></div>
+        <div class="card-body"><div class="chart-box"><canvas id="chartPeriods"></canvas></div></div>
+      </div>
+      <div class="card">
+        <div class="card-head"><div class="card-title">ABC-анализ продукции</div></div>
+        <div class="card-body" style="padding:0">
+          <div class="tbl-wrap" style="border:none">
+            <table>
+              <thead><tr><th>#</th><th>Изделие</th><th>Выручка</th><th>Доля</th><th>Класс</th></tr></thead>
+              <tbody>
+                ${DEMO_PRODUCTS.map((p,i)=>`
+                  <tr>
+                    <td>${i+1}</td>
+                    <td><b>${p.name}</b></td>
+                    <td>${fmtMoney(p.revenue)}</td>
+                    <td>${p.share}%</td>
+                    <td><span class="tag ${p.cls}">${p.cls}</span></td>
+                  </tr>
+                `).join('')}
+              </tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+    </div>
+  `;
+}
+
+function initAnalyticsCharts(){
+  const ctx = document.getElementById('chartPeriods');
+  if(!ctx) return;
+  CHARTS.periods = new Chart(ctx,{
+    type:'line',
+    data:{
+      labels:['Пн','Вт','Ср','Чт','Пт','Сб','Вс'],
+      datasets:[
+        {label:'Этот месяц',data:DEMO_PERIODS.current,borderColor:'#8B5A3C',backgroundColor:'rgba(139,90,60,0.1)',fill:true,tension:0.3,borderWidth:2},
+        {label:'Прошлый месяц',data:DEMO_PERIODS.previous,borderColor:'#A68B73',backgroundColor:'rgba(166,139,115,0.05)',fill:true,tension:0.3,borderWidth:2,borderDash:[5,5]}
+      ]
+    },
+    options:{responsive:true,maintainAspectRatio:false,plugins:{legend:{position:'bottom'}}}
+  });
+}
+
+function renderStaff(){
+  let list = [...EMP];
+  if(user.level===7) list = list.filter(e=>[1,2,3,4,'4k',5,6,8,9,10,11,12,13,14,15,16,17].includes(e.level));
+  return `
+    <div class="page-title">Сотрудники</div>
+    <div class="page-sub">Всего: ${list.length}</div>
+    <div class="card">
+      <div class="card-body" style="padding:0">
+        <div class="tbl-wrap" style="border:none">
+          <table>
+            <thead><tr><th>ФИО</th><th>Должность</th><th>Level</th><th>Задач</th><th>Статус</th></tr></thead>
+            <tbody>
+              ${list.map(e=>{
+                const ini = e.name.split(' ').slice(0,2).map(s=>s[0]).join('');
+                const tCount = tasksFor(e.id).length;
+                const tDone = tasksFor(e.id).filter(t=>t.status==='done').length;
+                return `<tr>
+                  <td style="display:flex;align-items:center;gap:8px">
+                    <div class="side-av" style="width:28px;height:28px;font-size:10px">${ini}</div>
+                    <b>${e.name}</b>
+                  </td>
+                  <td>${e.role}</td>
+                  <td><span class="tag progress">L${e.level}</span></td>
+                  <td>${tDone}/${tCount}</td>
+                  <td><span class="tag done">Активен</span></td>
+                </tr>`;
+              }).join('')}
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+  `;
+}
+
+function renderWarehouse(){
+  const stock = [
+    {name:'Мука в/с',qty:'450 кг',exp:'15.01.2027',status:'ok'},
+    {name:'Масло сливочное',qty:'85 кг',exp:'22.11.2026',status:'ok'},
+    {name:'Сахар',qty:'120 кг',exp:'01.06.2027',status:'ok'},
+    {name:'Дрожжи свежие',qty:'8 кг',exp:'18.11.2026',status:'warn'},
+    {name:'Яйцо С1',qty:'250 шт',exp:'20.11.2026',status:'crit'},
+    {name:'Молоко',qty:'15 л',exp:'17.11.2026',status:'crit'},
+    {name:'Шоколад',qty:'25 кг',exp:'15.03.2027',status:'ok'},
+    {name:'Ваниль',qty:'3 кг',exp:'01.12.2026',status:'warn'}
+  ];
+  return `
+    <div class="page-title">Склад</div>
+    <div class="page-sub">Остатки ингредиентов и движение товаров</div>
+    <div class="kpi-grid">
+      ${kpiTile('Позиций','48','','')}
+      ${kpiTile('Поступлений/день','4','','')}
+      ${kpiTile('Выдач/день','18','','')}
+      ${kpiTile('К окончанию срока','3','','warn')}
+      ${kpiTile('Не хватает','2','','neg')}
+    </div>
+    <div class="card">
+      <div class="card-head"><div class="card-title">Остатки ингредиентов</div></div>
+      <div class="card-body" style="padding:0">
+        <div class="tbl-wrap" style="border:none">
+          <table>
+            <thead><tr><th>Ингредиент</th><th>Остаток</th><th>Срок годности</th><th>Статус</th></tr></thead>
+            <tbody>
+              ${stock.map(i=>`
+                <tr>
+                  <td><b>${i.name}</b></td>
+                  <td>${i.qty}</td>
+                  <td>${i.exp}</td>
+                  <td><span class="tag ${i.status==='ok'?'done':i.status==='warn'?'pending':'problem'}">${{ok:'Норма',warn:'Мало',crit:'Критично'}[i.status]}</span></td>
+                </tr>
+              `).join('')}
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+  `;
+}
+
+function renderProduction(){
+  const items = [
+    {name:'Багет французский',plan:50,fact:45,emp:'Орлов С.Д.',status:'progress'},
+    {name:'Круассан классический',plan:50,fact:28,emp:'Орлов С.Д.',status:'progress'},
+    {name:'Торт «Медовик»',plan:10,fact:6,emp:'Лебедева С.Ю.',status:'progress'},
+    {name:'Чиабатта',plan:30,fact:0,emp:'—',status:'pending'},
+    {name:'Бородинский',plan:20,fact:20,emp:'Жуков В.Р.',status:'done'},
+    {name:'Эклер ванильный',plan:20,fact:8,emp:'Лебедева С.Ю.',status:'progress'}
+  ];
+  return `
+    <div class="page-title">Производство</div>
+    <div class="page-sub">План и факт выпуска продукции</div>
+    <div class="kpi-grid">
+      ${kpiTile('План/день','450','изделий','')}
+      ${kpiTile('Факт/день','342','','')}
+      ${kpiTile('Брак','8 (2.3%)','','neg')}
+      ${kpiTile('Сотрудников','9','в цеху','')}
+      ${kpiTile('Выполнение','76%','','warn')}
+    </div>
+    <div class="card">
+      <div class="card-head"><div class="card-title">Производственные задания</div></div>
+      <div class="card-body" style="padding:0">
+        <div class="tbl-wrap" style="border:none">
+          <table>
+            <thead><tr><th>Изделие</th><th>План</th><th>Факт</th><th>Исполнитель</th><th>Статус</th></tr></thead>
+            <tbody>
+              ${items.map(i=>`
+                <tr>
+                  <td><b>${i.name}</b></td>
+                  <td>${i.plan}</td>
+                  <td>${i.fact}</td>
+                  <td>${i.emp}</td>
+                  <td><span class="tag ${i.status}">${statusLabel(i.status)}</span></td>
+                </tr>
+              `).join('')}
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+  `;
+}
+
+function renderProcurement(){
+  return `
+    <div class="page-title">Закупки</div>
+    <div class="page-sub">Управление закупками и поставщиками</div>
+    <div class="kpi-grid">
+      ${kpiTile('Поставщиков','24','активных 18','')}
+      ${kpiTile('Активных заказов','19','','')}
+      ${kpiTile('Ожидают приёмки','5','','')}
+      ${kpiTile('Закупок (мес)','9.8M руб.','','')}
+      ${kpiTile('Экономия','4.2%','vs прошлый месяц','pos')}
+    </div>
+    <div class="card">
+      <div class="card-head"><div class="card-title">Активные поставки</div></div>
+      <div class="card-body" style="padding:0">
+        <div class="tbl-wrap" style="border:none">
+          <table>
+            <thead><tr><th>Поставщик</th><th>Продукт</th><th>Кол-во</th><th>Срок</th><th>Статус</th></tr></thead>
+            <tbody>
+              <tr><td>ЗерноПром</td><td>Мука в/с</td><td>2000 кг</td><td>12.12</td><td><span class="tag progress">В пути</span></td></tr>
+              <tr><td>Молочный дом</td><td>Масло сл.</td><td>300 кг</td><td>11.12</td><td><span class="tag done">Получено</span></td></tr>
+              <tr><td>СахарТорг</td><td>Сахар</td><td>500 кг</td><td>13.12</td><td><span class="tag pending">Ожидается</span></td></tr>
+              <tr><td>ЯйцоПлюс</td><td>Яйцо С1</td><td>5000 шт</td><td>11.12</td><td><span class="tag problem">Задержка</span></td></tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+  `;
+}
+
+function renderCalendar(){
+  const now = new Date();
+  const y = now.getFullYear(), m = now.getMonth();
+  const firstDay = new Date(y,m,1);
+  const lastDay = new Date(y,m+1,0);
+  const startDow = (firstDay.getDay()+6)%7;
+  const daysInMonth = lastDay.getDate();
+  const monthName = now.toLocaleDateString('ru-RU',{month:'long',year:'numeric'});
+  let cells = '';
+  ['Пн','Вт','Ср','Чт','Пт','Сб','Вс'].forEach(d=>cells += `<div class="cal-head">${d}</div>`);
+  for(let i=0;i<startDow;i++) cells += `<div class="cal-cell other"></div>`;
+  for(let d=1;d<=daysInMonth;d++){
+    const isToday = d===now.getDate();
+    cells += `<div class="cal-cell ${isToday?'today':''}">
+      <div class="cal-day-num">${d}</div>
+      <div style="font-size:9px;color:var(--text-muted)">Смена</div>
+    </div>`;
+  }
+  return `
+    <div class="page-title">График смен</div>
+    <div class="page-sub">${monthName}</div>
+    <div class="card">
+      <div class="card-body">
+        <div class="cal-grid">${cells}</div>
+      </div>
+    </div>
+  `;
+}
+
+function renderAudit(){
+  return `
+    <div class="page-title">Журнал действий</div>
+    <div class="page-sub">История всех операций в системе</div>
+    <div class="card">
+      <div class="card-body">
+        ${AUDIT_LOG.map(a=>{
+          const e = empById(a.userId);
+          const actionText = {task_status:'изменил статус задачи',task_created:'создал задачу',report_created:'создал отчёт'}[a.action]||a.action;
+          return `<div style="padding:8px 0;border-bottom:1px solid var(--border);font-size:12px;display:flex;gap:12px">
+            <span style="color:var(--text-muted);min-width:130px;font-family:monospace">${a.time}</span>
+            <span style="flex:1"><b>${e?e.name:'—'}</b> ${actionText}${a.from&&a.to?` <span style="color:var(--text-muted)">(${a.from} -> ${a.to})</span>`:''}</span>
+          </div>`;
+        }).join('')}
+      </div>
+    </div>
+  `;
+}
+
+function renderRBAC(){
+  if(user.level!==13) return '<div class="card"><div class="card-body">Доступ только для директора</div></div>';
+  const perms = ['Просмотр дашборда','Просмотр задач','Создание задач','Просмотр отчётов','Создание отчётов','Просмотр аналитики','Просмотр сотрудников','Управление сотрудниками','Просмотр склада','Управление складом','Просмотр производства','Управление производством','Просмотр финансов','Управление финансами','Просмотр журнала','Управление ролями'];
+  return `
+    <div class="page-title">Управление ролями (RBAC)</div>
+    <div class="page-sub">Настройка прав доступа для уровней</div>
+    <div class="card">
+      <div class="card-head"><div class="card-title">Матрица прав доступа</div></div>
+      <div class="card-body" style="padding:0">
+        <div class="tbl-wrap" style="border:none">
+          <table>
+            <thead><tr><th>Право</th>${[13,12,11,10,9,8,7,6,5,4,'4k',3,2,1].map(l=>`<th style="text-align:center">L${l}</th>`).join('')}</tr></thead>
+            <tbody>
+              ${perms.map((p,i)=>`
+                <tr>
+                  <td>${p}</td>
+                  ${[13,12,11,10,9,8,7,6,5,4,'4k',3,2,1].map(l=>{
+                    const has = i<=[13,12,11,10,9,8,7,6,5,4,'4k',3,2,1].indexOf(l)+2;
+                    return `<td style="text-align:center">${has?'<span style="color:var(--success);font-weight:600">Да</span>':'<span style="color:var(--text-light)">—</span>'}</td>`;
+                  }).join('')}
+                </tr>
+              `).join('')}
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+  `;
+}
+
+function renderSchedule(){
+  const L = user.level;
+  const shifts = {13:'Гибкий',12:'09:00–18:00',11:'08:00–17:00',10:'09:00–18:00',9:'09:00–18:00',8:'09:00–18:00',7:'07:30–17:00',6:'06:00–15:00',5:'06:00–15:00',4:'07:00–16:00','4k':'08:00–17:00',3:'08:00–17:00',2:'06:30–15:30',1:'06:00–15:00'};
+  const shift = shifts[L]||'07:00–16:00';
+  const today = new Date().getDay();
+  const idx = today===0?6:today-1;
+  const days = [{d:'Пн',h:shift,t:'work'},{d:'Вт',h:shift,t:'work'},{d:'Ср',h:'—',t:'off'},{d:'Чт',h:shift,t:'work'},{d:'Пт',h:shift,t:'work'},{d:'Сб',h:'09:00–15:00',t:'work'},{d:'Вс',h:'—',t:'off'}];
+  return `
+    <div class="page-title">Мой график</div>
+    <div class="page-sub">График смен на текущую неделю</div>
+    <div class="card">
+      <div class="card-body">
+        <div style="display:grid;grid-template-columns:repeat(7,1fr);gap:1px;background:var(--border);border:1px solid var(--border);border-radius:8px;overflow:hidden">
+          ${days.map((s,i)=>`
+            <div style="background:${i===idx?'linear-gradient(135deg,var(--caramel),var(--terra))':s.t==='work'?'#fff':'var(--row-alt)'};padding:12px 8px;text-align:center;color:${i===idx?'#fff':'var(--text)'}">
+              <div style="font-weight:700;margin-bottom:4px;font-size:12px">${s.d}</div>
+              <div style="font-size:11px;opacity:.8">${s.h}</div>
+            </div>
+          `).join('')}
+        </div>
+      </div>
+    </div>
+  `;
+}
+
+function renderNotifications(){
+  const myNotifs = NOTIFS.filter(n=>n.userId===user.id || [13,12,8].includes(user.level));
+  return `
+    <div class="page-title">Уведомления</div>
+    <div class="page-sub">Все уведомления системы</div>
+    <div class="card">
+      <div class="card-body">
+        ${myNotifs.length?myNotifs.map(n=>`
+          <div style="padding:12px;background:${n.unread?'var(--warn-bg)':'var(--cream)'};border-radius:8px;border-left:4px solid ${n.unread?'var(--terra)':'var(--caramel)'};margin-bottom:8px">
+            <div style="font-size:13px;font-weight:${n.unread?'600':'400'}">${n.text}</div>
+            <div style="font-size:11px;color:var(--text-muted);margin-top:4px">${n.time}</div>
+          </div>
+        `).join(''):'<div class="empty">Нет уведомлений</div>'}
+      </div>
+    </div>
+  `;
+}
+
+function renderProfile(){
+  const L = user.level;
+  const ini = user.name.split(' ').slice(0,2).map(s=>s[0]).join('');
+  const tasks = tasksFor(user.id);
+  const done = tasks.filter(t=>t.status==='done').length;
+  const prog = tasks.filter(t=>t.status==='progress').length;
+  const pend = tasks.filter(t=>t.status==='pending').length;
+  
+  let specificBlocks = '';
+  
+  if(L===13){
+    specificBlocks = `
+      <div class="card">
+        <div class="card-head"><div class="card-title">Стратегические KPI сети</div></div>
+        <div class="card-body">
+          <div class="kpi-grid">
+            ${kpiTile('Выручка сети','14.8M руб.','рост +12% г/г','pos')}
+            ${kpiTile('Прибыль','2.3M руб.','рент. 15.5%','pos')}
+            ${kpiTile('MAPE','11.2%','цель = 15%','pos')}
+            ${kpiTile('Точек','12','+2 за квартал','pos')}
+          </div>
+        </div>
+      </div>
+      <div class="card">
+        <div class="card-head"><div class="card-title">Топ-проблемы</div></div>
+        <div class="card-body">
+          <div class="alert err">Южная пекарня: падение выручки на 18%</div>
+          <div class="alert warn">Заречная: брак 3.2% — выше нормы</div>
+          <div class="alert info">Задержка поставки муки от «ЗерноПром»</div>
+        </div>
+      </div>
+    `;
+  } else if(L===12){
+    specificBlocks = `
+      <div class="card">
+        <div class="card-head"><div class="card-title">Мои 4 точки</div></div>
+        <div class="card-body">
+          ${[{n:'Центральная',s:'Норма',c:'done'},{n:'Северная',s:'Норма',c:'done'},{n:'Заречная',s:'Проблема',c:'problem'},{n:'Парковая',s:'Норма',c:'done'}].map(p=>`
+            <div style="display:flex;justify-content:space-between;align-items:center;padding:8px 0;border-bottom:1px solid var(--border)">
+              <b>${p.n}</b>
+              <span class="tag ${p.c}">${p.s}</span>
+            </div>
+          `).join('')}
+        </div>
+      </div>
+    `;
+  } else if(L===11){
+    specificBlocks = `
+      <div class="card">
+        <div class="card-head"><div class="card-title">Каталог рецептур</div></div>
+        <div class="card-body">
+          <div style="font-size:12px">Всего: <b>47 активных рецептур</b></div>
+          <div style="font-size:12px;margin-top:4px">Обновляется: <b>2-4 в месяц</b></div>
+          <div style="font-size:12px;margin-top:4px">Новых разработок: <b>2 в работе</b></div>
+        </div>
+      </div>
+    `;
+  } else if(L===10){
+    specificBlocks = `
+      <div class="card">
+        <div class="card-head"><div class="card-title">Структура расходов</div></div>
+        <div class="card-body"><div class="chart-box"><canvas id="chartProfileExpenses"></canvas></div></div>
+      </div>
+    `;
+  } else if(L===9){
+    specificBlocks = `
+      <div class="card">
+        <div class="card-head"><div class="card-title">Активные поставки</div></div>
+        <div class="card-body">
+          <div style="font-size:12px">В пути: <b>5 поставок</b></div>
+          <div style="font-size:12px;margin-top:4px">Ожидают приёмки: <b>3</b></div>
+          <div style="font-size:12px;margin-top:4px">Проблемы: <b>2</b></div>
+        </div>
+      </div>
+    `;
+  } else if(L===8){
+    specificBlocks = `
+      <div class="card">
+        <div class="card-head"><div class="card-title">Активность сотрудников</div></div>
+        <div class="card-body">
+          <div style="font-size:12px">Онлайн сейчас: <b>156 из 187</b></div>
+          <div style="font-size:12px;margin-top:4px">Опозданий сегодня: <b>6</b></div>
+          <div style="font-size:12px;margin-top:4px">Просроченные задачи: <b>9</b></div>
+        </div>
+      </div>
+    `;
+  } else if(L===7){
+    specificBlocks = `
+      <div class="card">
+        <div class="card-head"><div class="card-title">Сегодня в точке</div></div>
+        <div class="card-body">
+          <div class="kpi-grid">
+            ${kpiTile('Выручка','87K руб.','план 100K','')}
+            ${kpiTile('Средний чек','320 руб.','','')}
+            ${kpiTile('Чеков','272','','')}
+          </div>
+        </div>
+      </div>
+    `;
+  } else if(L===6){
+    specificBlocks = `
+      <div class="card">
+        <div class="card-head"><div class="card-title">Производственный план на сегодня</div></div>
+        <div class="card-body">
+          ${[{n:'Багеты',p:50,f:45},{n:'Круассаны',p:50,f:28},{n:'Бородинский',p:20,f:20}].map(i=>`
+            <div style="margin-bottom:10px">
+              <div style="display:flex;justify-content:space-between;font-size:12px;margin-bottom:3px"><b>${i.n}</b><span>${i.f}/${i.p}</span></div>
+              <div class="progress-bar"><div class="progress-fill ${i.f/i.p>=0.9?'ok':i.f/i.p>=0.5?'warn':'err'}" style="width:${Math.round(i.f/i.p*100)}%"></div></div>
+            </div>
+          `).join('')}
+        </div>
+      </div>
+    `;
+  } else if(L===5){
+    specificBlocks = `
+      <div class="card">
+        <div class="card-head"><div class="card-title">Критичные остатки</div></div>
+        <div class="card-body">
+          <div class="alert warn">Яйцо С1 — срок 20.11.2026 (осталось 9 дней)</div>
+          <div class="alert err">Молоко — срок 17.11.2026 (осталось 6 дней)</div>
+          <div class="alert warn">Дрожжи свежие — срок 18.11.2026</div>
+        </div>
+      </div>
+    `;
+  } else if(L===4){
+    specificBlocks = `
+      <div class="card">
+        <div class="card-head"><div class="card-title">Моя смена</div></div>
+        <div class="card-body">
+          <div style="font-size:12px"><b>Время:</b> 07:00–16:00</div>
+          <div style="font-size:12px;margin-top:4px"><b>Задач:</b> ${tasks.length}</div>
+          <div style="font-size:12px;margin-top:4px"><b>Выполнено:</b> ${done}</div>
+        </div>
+      </div>
+      <div class="card">
+        <div class="card-head"><div class="card-title">Мои рецепты</div></div>
+        <div class="card-body">
+          <div style="font-size:12px">- Багет французский (Р-001)</div>
+          <div style="font-size:12px">- Круассан классический (Р-005)</div>
+          <div style="font-size:12px">- Чиабатта (Р-007)</div>
+          <div style="font-size:12px">- Бородинский (Р-003)</div>
+        </div>
+      </div>
+    `;
+  } else if(L==='4k'){
+    specificBlocks = `
+      <div class="card">
+        <div class="card-head"><div class="card-title">Заказы на сегодня</div></div>
+        <div class="card-body">
+          <div style="font-size:12px">- Торт «Медовик» — 10 шт, дедлайн 15:00</div>
+          <div style="font-size:12px">- Эклер ванильный — 20 шт, дедлайн 16:00</div>
+          <div style="font-size:12px">- Пирожное «Картошка» — 15 шт, дедлайн 14:00</div>
+        </div>
+      </div>
+    `;
+  } else if(L===3){
+    specificBlocks = `
+      <div class="card">
+        <div class="card-head"><div class="card-title">Выручка за смену</div></div>
+        <div class="card-body">
+          <div class="kpi-grid">
+            ${kpiTile('Выручка','28.4K руб.','','')}
+            ${kpiTile('Чеков','92','','')}
+            ${kpiTile('Средний чек','308 руб.','','')}
+          </div>
+        </div>
+      </div>
+    `;
+  } else if(L===2){
+    specificBlocks = `
+      <div class="card">
+        <div class="card-head"><div class="card-title">Чек-лист подготовки</div></div>
+        <div class="card-body">
+          ${['Рабочее место подготовлено','Ингредиенты взвешены','Формы и противни готовы','Помощь пекарям оказана'].map((t,i)=>`
+            <div style="display:flex;gap:10px;padding:6px 0;border-bottom:1px solid var(--border);font-size:12px;align-items:center">
+              <input type="checkbox" class="cb" ${i<2?'checked':''}>
+              <span>${t}</span>
+            </div>
+          `).join('')}
+        </div>
+      </div>
+    `;
+  } else if(L===1){
+    specificBlocks = `
+      <div class="card">
+        <div class="card-head"><div class="card-title">График уборки</div></div>
+        <div class="card-body">
+          ${['06:00-07:00 — Производственный цех','08:00-08:30 — Торговый зал','12:00-12:30 — Торговый зал','14:00-14:45 — Санузлы','15:00-15:30 — Все помещения'].map((t,i)=>`
+            <div style="padding:6px 0;border-bottom:1px solid var(--border);font-size:12px">${t}</div>
+          `).join('')}
+        </div>
+      </div>
+    `;
+  }
+  
+  const goals = {
+    13:[{t:'Рост сети',x:'Увеличение выручки на 15% в год'},{t:'Качество',x:'Снижение брака по сети до 1.5%'},{t:'Эффективность',x:'MAPE прогноза = 15%'}],
+    12:[{t:'Выполнение плана',x:'Обеспечить 95%+ по всем точкам'},{t:'Персонал',x:'Укомплектованность 98%'},{t:'Качество',x:'Снижение брака до 2%'}],
+    11:[{t:'Качество',x:'Обеспечить 96%+ продукции'},{t:'Развитие',x:'1-3 новых изделия в месяц'},{t:'Стандарты',x:'Актуализация тех. карт'}],
+    10:[{t:'Точность',x:'100% точность отчётов'},{t:'Контроль',x:'Своевременное выявление расходов'},{t:'Отчётность',x:'Готовить отчётность в срок'}],
+    9:[{t:'Бесперебойность',x:'Обеспечить все точки сырьём'},{t:'Экономия',x:'Снижение цен на 5-7% в квартал'},{t:'Качество',x:'Работать с проверенными поставщиками'}],
+    8:[{t:'Дисциплина',x:'100% выполнение задач'},{t:'Прозрачность',x:'Точный учёт активности'},{t:'Развитие',x:'Своевременное выявление проблем'}],
+    7:[{t:'План продаж',x:'Выполнять план 100K руб./день'},{t:'Сервис',x:'Высокий уровень обслуживания'},{t:'Команда',x:'Слаженная работа смены'}],
+    6:[{t:'План производства',x:'Выполнять план 100%'},{t:'Качество',x:'Брак = 2%'},{t:'Эффективность',x:'Рациональное использование сырья'}],
+    5:[{t:'Учёт',x:'100% точность складского учёта'},{t:'Свежесть',x:'Не допускать просрочки'},{t:'Запасы',x:'Своевременно сообщать о нехватке'}],
+    4:[{t:'План',x:'Выпекать продукцию по плану'},{t:'Качество',x:'Соблюдать рецептуру 100%'},{t:'Порядок',x:'Чистота рабочего места'}],
+    '4k':[{t:'Десерты',x:'Выполнять план в срок'},{t:'Эстетика',x:'Соблюдать стандарты украшения'},{t:'Свежесть',x:'Соблюдать сроки хранения'}],
+    3:[{t:'Продажи',x:'Выполнять план 100%'},{t:'Сервис',x:'Вежливое обслуживание'},{t:'Витрина',x:'Полная и привлекательная'}],
+    2:[{t:'Помощь',x:'Качественно помогать пекарям'},{t:'Чистота',x:'Порядок на рабочем месте'},{t:'Подготовка',x:'Своевременная подготовка'}],
+    1:[{t:'Чистота',x:'Идеальная чистота помещений'},{t:'Санитария',x:'Соблюдение норм'},{t:'Порядок',x:'Уборка по графику'}]
+  };
+  
+  const rights = {
+    13:['Просмотр всех пекарен','Просмотр всех сотрудников','Создание и редактирование задач','Назначение руководителей','Просмотр всех отчётов','Управление структурой','Утверждение бюджетов','Управление ролями (RBAC)'],
+    12:['Просмотр закреплённых пекарен','Просмотр сотрудников','Контроль задач управляющих','Создание задач','Просмотр отчётов','Сравнение показателей'],
+    11:['Просмотр производственных отделов','Создание рецептур','Создание тех. карт','Установка стандартов','Создание проверок','Просмотр отчётов производства'],
+    10:['Просмотр финансовых данных','Создание финансовых отчётов','Управление документами','Проверка платежей','Просмотр расходов','Экспорт отчётов'],
+    9:['Создание заявок','Просмотр потребностей','Управление поставщиками','Загрузка документов','Просмотр истории','Изменение статусов'],
+    8:['Просмотр всех сотрудников','Просмотр всех задач','Создание шаблонов задач','Контроль выполнения','Создание уведомлений','Просмотр истории активности'],
+    7:['Просмотр сотрудников точки','Назначение задач','Просмотр отчётов','Создание графиков','Контроль опозданий','Заявки на закупки','Статистика пекарни'],
+    6:['Создание заданий','Назначение задач','Просмотр отчётов','Учёт продукции','Фиксация брака','Заявки на ингредиенты'],
+    5:['Просмотр остатков','Добавление поступлений','Учёт выдачи','Складские заявки','Фиксация списаний','Инвентаризация'],
+    4:['Просмотр задач','Просмотр рецептур','Просмотр плана','Отметка выполнения','Внесение количества','Сообщение о нехватке','Фиксация брака'],
+    '4k':['Просмотр задач','Просмотр рецептур','Просмотр заказов','Изменение статуса','Учёт продукции','Фиксация брака'],
+    3:['Просмотр задач','Просмотр ассортимента','Просмотр цен','Отметка выполнения','Заявки на пополнение','Просмотр смен'],
+    2:['Просмотр задач','Просмотр инструкций','Просмотр ингредиентов','Отметка выполнения','Сообщение о проблемах'],
+    1:['Просмотр задач','Просмотр графика уборки','Отметка выполнения','Сообщение о проблемах','Отправка отчёта']
+  };
+  
+  const g = goals[L]||[];
+  const r = rights[L]||[];
+  
+  return `
+    <div class="profile-hero ${heroClass(L)}">
+      <div class="profile-av">${ini}</div>
+      <div class="profile-info">
+        <div class="profile-name">${user.name}</div>
+        <div class="profile-role">${user.role}</div>
+        <div class="profile-meta">
+          <span>Level ${L}</span>
+        </div>
+      </div>
+    </div>
+    
+    <div class="kpi-grid">
+      ${kpiTile('Задач всего',tasks.length,'','')}
+      ${kpiTile('Выполнено',done,'','pos')}
+      ${kpiTile('В работе',prog,'','')}
+      ${kpiTile('Ожидает',pend,'','')}
+    </div>
+    
+    ${specificBlocks}
+    
+    <div class="grid2">
+      <div class="card">
+        <div class="card-head"><div class="card-title">Мои цели</div></div>
+        <div class="card-body">
+          ${g.map(x=>`<div class="goal"><b>${x.t}</b>${x.x}</div>`).join('')}
+        </div>
+      </div>
+      <div class="card">
+        <div class="card-head"><div class="card-title">Мои права в системе</div></div>
+        <div class="card-body">
+          ${r.map(x=>`<div class="right-item"><div class="right-check">OK</div><div>${x}</div></div>`).join('')}
+        </div>
+      </div>
+    </div>
+  `;
+}
+
+function renderInstructions(){
+  const L = user.level;
+  const list = INSTRUCTIONS[L]||[];
+  return `
+    <div class="page-title">Рабочие инструкции</div>
+    <div class="page-sub">Документы и стандарты для вашей должности</div>
+    <div class="card">
+      <div class="card-body">
+        ${list.length===0?'<div class="empty">Инструкции не найдены</div>':list.map((instr,i)=>`
+          <div class="task" onclick="openInstruction(${i})" style="cursor:pointer">
+            <div class="task-dot done"></div>
+            <div class="task-body">
+              <div class="task-title">${instr.title}</div>
+              <div class="task-meta">Обновлено: 01.12.2026 • Нажмите для просмотра</div>
+            </div>
+            <button class="btn btn-sm">Открыть</button>
+          </div>
+        `).join('')}
+      </div>
+    </div>
+  `;
+}
+
+function openInstruction(idx){
+  const L = user.level;
+  const instr = INSTRUCTIONS[L][idx];
+  if(!instr) return;
+  openModal(`
+    <div class="modal-head"><div class="modal-title">${instr.title}</div><button class="modal-close" onclick="closeModal()">x</button></div>
+    <div class="modal-body">
+      <div class="instr-content">${instr.content}</div>
+    </div>
+    <div class="modal-foot"><button class="btn" onclick="closeModal()">Закрыть</button></div>
+  `);
+}
+
+function openModal(html){
+  document.getElementById('modalContent').innerHTML = html;
+  document.getElementById('modalOverlay').classList.add('on');
+}
+function closeModal(){
+  document.getElementById('modalOverlay').classList.remove('on');
+}
+
+function toast(msg){
+  const t = document.createElement('div');
+  t.className = 'toast';
+  t.textContent = msg;
+  document.body.appendChild(t);
+  setTimeout(()=>t.remove(),3000);
+}
+
+renderLogin();
+const saved = sessionStorage.getItem('user');
+if(saved){
+  user = JSON.parse(saved);
+  showApp();
+}
+</script>
+</body>
+</html>
